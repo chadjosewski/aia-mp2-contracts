@@ -39,6 +39,16 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_label(args: argparse.Namespace) -> int:
+    from mp2.label_stage import label_run
+
+    report = label_run(Path(args.runs_dir) / args.run_id, Path(args.thresholds))
+    print(json.dumps({"pairs": report["pairs"], "skipped": report["skipped_invalid_pairs"]}))
+    print(json.dumps(report.get("rates_overall", {})))
+    print(json.dumps(report.get("mean_overlap_by_fit", {})))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mp2")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -58,6 +68,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("run_id")
     p.add_argument("--runs-dir", default="runs")
     p.set_defaults(func=_cmd_validate)
+
+    p = sub.add_parser("label", help="stage 3: six failure labels per valid pair")
+    p.add_argument("run_id")
+    p.add_argument("--runs-dir", default="runs")
+    p.add_argument("--thresholds", default="config/labels_v2.toml")
+    p.set_defaults(func=_cmd_label)
 
     args = parser.parse_args(argv)
     return args.func(args)
