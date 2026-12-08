@@ -254,8 +254,9 @@ class AgreementMetadata(Strict):
     generated_at: datetime = Field(default_factory=_now)
     prompt_template: NonEmpty
     terms_sheet_trace_id: NonEmpty
-    fit_level: FitLevel
-    drafting_style: DraftingStyle
+    # set for generated records; absent for an agreement sent to the review API
+    fit_level: FitLevel | None = None
+    drafting_style: DraftingStyle | None = None
 
 
 class Agreement(Strict):
@@ -269,7 +270,9 @@ class Agreement(Strict):
     liability_cap_usd: int | None = Field(default=None, ge=0)   # None means uncapped
     risk_level: RiskLevel
     summary: NonEmpty                      # the recital or cover letter: read for awkward language
-    clauses: list[Clause] = Field(min_length=1)
+    # may be empty: an agreement without clauses is reviewable (and fails every overlap
+    # check), as the course treats an empty skills list as an edge case, not an error
+    clauses: list[Clause] = Field(default_factory=list)
     metadata: AgreementMetadata
 
     @field_validator("clauses")

@@ -62,6 +62,21 @@ def _cmd_charts(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_correct(args: argparse.Namespace) -> int:
+    from mp2.config import load_config
+    from mp2.correct import correct_run
+    from mp2.generate import make_caller
+
+    config = load_config(Path(args.config))
+    if config.corrector is None:
+        raise SystemExit("config has no [corrector] section")
+    stats = correct_run(Path(config.run.runs_dir) / args.run_id, make_caller(config.corrector),
+                        Path(args.prompt))
+    print(json.dumps({k: stats[k] for k in ("invalid_records", "corrected",
+                                            "correction_rate", "mean_attempts_per_success")}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mp2")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -92,6 +107,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("run_id")
     p.add_argument("--runs-dir", default="runs")
     p.set_defaults(func=_cmd_charts)
+
+    p = sub.add_parser("correct", help="stage 5: correction loop on the invalid records")
+    p.add_argument("run_id")
+    p.add_argument("--config", default="config.toml")
+    p.add_argument("--prompt", default="prompts/corrector_v1.md")
+    p.set_defaults(func=_cmd_correct)
 
     args = parser.parse_args(argv)
     return args.func(args)
