@@ -55,6 +55,7 @@ class PairLabels:
     clause_overlap: float
     insurance_ratio: float
     risk_gap: int
+    agreement_risk_level: int
     flags: dict[str, bool]
     evidence: dict[str, Any] = field(default_factory=dict)
 
@@ -162,6 +163,7 @@ def label_pair(
         clause_overlap=round(overlap, 4),
         insurance_ratio=round(ratio, 4),
         risk_gap=gap,
+        agreement_risk_level=int(agreement.risk_level),
         flags=flags,
         evidence={
             "asked_clauses": sorted(asked),

@@ -25,14 +25,16 @@ def latest(run_dir: Path, prefix: str) -> Path:
     return found[-1]
 
 
-def flags_frame(labels: list[PairLabels], risk_levels: dict[str, int]) -> pd.DataFrame:
+def flags_frame(labels: list[dict[str, Any]]) -> pd.DataFrame:
+    """One row per labeled pair (records as written to failure_labels_*.jsonl)."""
     rows = []
     for lab in labels:
-        row = {f: int(v) for f, v in lab.flags.items()}
-        row.update(fit_level=lab.fit_level, drafting_style=lab.drafting_style,
-                   is_niche_project=lab.is_niche_project, clause_overlap=lab.clause_overlap,
-                   agreement_risk_level=risk_levels.get(lab.agreement_trace_id),
-                   any_failure=int(lab.any_failure))
+        row = {f: int(v) for f, v in lab["flags"].items()}
+        row.update(fit_level=lab["fit_level"], drafting_style=lab["drafting_style"],
+                   is_niche_project=lab["is_niche_project"],
+                   clause_overlap=lab["clause_overlap"],
+                   agreement_risk_level=lab["agreement_risk_level"],
+                   any_failure=int(any(lab["flags"].values())))
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -78,10 +80,9 @@ def label_run(run_dir: Path, thresholds: Path = Path("config/labels_v2.toml")) -
         labels.append(label_pair(s, a, pair, cfg))
 
     stamp = utc_stamp()
-    write_jsonl(run_dir / f"failure_labels_{stamp}.jsonl",
-                [asdict(lab) | {"any_failure": lab.any_failure} for lab in labels])
-    risk = {tid: int(a.risk_level) for tid, a in agreements.items()}
-    report = stats(flags_frame(labels, risk)) if labels else {"pairs": 0}
+    records = [asdict(lab) | {"any_failure": lab.any_failure} for lab in labels]
+    write_jsonl(run_dir / f"failure_labels_{stamp}.jsonl", records)
+    report = stats(flags_frame(records)) if labels else {"pairs": 0}
     report |= {"run_id": run_dir.name, "stamp": stamp, "skipped_invalid_pairs": skipped,
                "thresholds": str(thresholds).replace("\\", "/")}
     write_json(run_dir / f"failure_stats_{stamp}.json", report)

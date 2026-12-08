@@ -49,6 +49,19 @@ def _cmd_label(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_charts(args: argparse.Namespace) -> int:
+    from mp2.charts import make_charts
+    from mp2.label_stage import flags_frame, latest
+    from mp2.runs import read_json, read_jsonl
+
+    run_dir = Path(args.runs_dir) / args.run_id
+    df = flags_frame(read_jsonl(latest(run_dir, "failure_labels")))
+    schema = read_json(latest(run_dir, "schema_failure_modes"))
+    for path in make_charts(df, schema, run_dir / "visualizations"):
+        print(path)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mp2")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -74,6 +87,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--runs-dir", default="runs")
     p.add_argument("--thresholds", default="config/labels_v2.toml")
     p.set_defaults(func=_cmd_label)
+
+    p = sub.add_parser("charts", help="stage 4: the six charts as PNG")
+    p.add_argument("run_id")
+    p.add_argument("--runs-dir", default="runs")
+    p.set_defaults(func=_cmd_charts)
 
     args = parser.parse_args(argv)
     return args.func(args)
