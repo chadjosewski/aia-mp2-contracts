@@ -1,4 +1,4 @@
-"""Command line entry point. Pipeline stages are added as they are built."""
+"""Command line entry point."""
 
 from __future__ import annotations
 
@@ -19,12 +19,46 @@ def _cmd_schemas(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_generate(args: argparse.Namespace) -> int:
+    from mp2.config import load_config
+    from mp2.generate import generate
+
+    config = load_config(Path(args.config))
+    per_sheet = tuple(args.per_sheet) if args.per_sheet else None
+    run_dir = generate(config, args.run_id, sheets=args.sheets, per_sheet=per_sheet)
+    print(run_dir)
+    return 0
+
+
+def _cmd_validate(args: argparse.Namespace) -> int:
+    from mp2.validate_stage import validate_run
+
+    report = validate_run(Path(args.runs_dir) / args.run_id)
+    print(json.dumps({k: report["by_kind"][k]["validation_rate"] for k in report["by_kind"]}))
+    print(json.dumps(report["overall"]["errors_by_category"]))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mp2")
     sub = parser.add_subparsers(dest="command", required=True)
-    p = sub.add_parser("schemas", help="write the JSON schemas the generator prompts use")
+
+    p = sub.add_parser("schemas", help="write the JSON schemas")
     p.add_argument("--out", default="docs/schemas")
     p.set_defaults(func=_cmd_schemas)
+
+    p = sub.add_parser("generate", help="stage 1: generate terms sheets, agreements, pairs")
+    p.add_argument("run_id")
+    p.add_argument("--config", default="config.toml")
+    p.add_argument("--sheets", type=int, help="override run.terms_sheets (pilot runs)")
+    p.add_argument("--per-sheet", type=int, nargs=2, metavar=("MIN", "MAX"))
+    p.set_defaults(func=_cmd_generate)
+
+    p = sub.add_parser("validate", help="stage 2: validate and categorize failures")
+    p.add_argument("run_id")
+    p.add_argument("--runs-dir", default="runs")
+    p.set_defaults(func=_cmd_validate)
+
     args = parser.parse_args(argv)
     return args.func(args)
 

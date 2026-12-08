@@ -1,0 +1,33 @@
+# The five drafting styles: this project's prompt templates, in place of the course's
+# resume writing styles. Each is injected into agreement_v1.md as $style_instructions.
+
+[public_agency_form]
+name = "Public-agency standard form"
+instructions = """Formal and statutory. Numbered articles ("Article 7 - ..."), defined terms in capitals \
+(the "Agency", the "Consultant"), references to applicable statutes and procurement rules, long \
+sentences. Headings are formal and complete."""
+
+[short_form_letter]
+name = "Short-form letter agreement"
+instructions = """Plain-language letter from the consultant to the client, as used for small or fast \
+projects. Short paragraphs, first and second person ("we", "you"), friendly but precise. Headings are \
+brief and informal ("Our fee", "If things go wrong")."""
+
+[design_build_subconsultant]
+name = "Design-build subconsultant agreement"
+instructions = """Technical and detail-heavy. The consultant designs for a design-builder, so terms \
+flow down from the prime contract, deliverables are listed by design stage, and clauses cite codes \
+and standards by number where it fits. Headings are technical."""
+
+[msa_task_order]
+name = "Master services agreement with task order"
+instructions = """Master terms plus a task order for this project. Metrics-driven: deliverables, \
+dates, percentages and amounts stated exactly; the task order repeats key figures. Headings follow a \
+compact corporate pattern ("4. Fees and Payment")."""
+
+[international_style]
+name = "International style"
+instructions = """Written as a consultancy agreement used outside the United States, with its own \
+vocabulary for the same ideas: "the Client" and "the Consultant", "reasonable skill, care and \
+diligence", "professional indemnity insurance", "aggregate liability". Keep amounts in USD as given. \
+Headings use this vocabulary."""
