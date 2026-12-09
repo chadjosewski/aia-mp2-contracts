@@ -7,6 +7,7 @@ agreement risk level, and the correlation matrix of the six flags).
 
 from __future__ import annotations
 
+import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -63,6 +64,7 @@ def stats(df: pd.DataFrame) -> dict[str, Any]:
 
 
 def label_run(run_dir: Path, thresholds: Path = Path("config/labels_v3.toml")) -> dict[str, Any]:
+    started = time.perf_counter()
     cfg = load_thresholds(thresholds)
     validated = read_json(latest(run_dir, "validated_data"))
     sheets = {r["metadata"]["trace_id"]: TermsSheet.model_validate(r)
@@ -84,6 +86,7 @@ def label_run(run_dir: Path, thresholds: Path = Path("config/labels_v3.toml")) -
     write_jsonl(run_dir / f"failure_labels_{stamp}.jsonl", records)
     report = stats(flags_frame(records)) if labels else {"pairs": 0}
     report |= {"run_id": run_dir.name, "stamp": stamp, "skipped_invalid_pairs": skipped,
-               "thresholds": str(thresholds).replace("\\", "/")}
+               "thresholds": str(thresholds).replace("\\", "/"),
+               "seconds": round(time.perf_counter() - started, 3)}
     write_json(run_dir / f"failure_stats_{stamp}.json", report)
     return report

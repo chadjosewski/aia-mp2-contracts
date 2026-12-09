@@ -1,0 +1,68 @@
+{
+  "run": "run-002",
+  "review_without_judge": {
+    "n": 30,
+    "p50_s": 0.003,
+    "p95_s": 0.005,
+    "max_s": 0.068,
+    "target_s": 2.0
+  },
+  "edge_cases": [
+    {
+      "case": "full pair",
+      "status": 200,
+      "expected": 200,
+      "seconds": 0.002,
+      "json": true,
+      "handled": true
+    },
+    {
+      "case": "empty clause list",
+      "status": 200,
+      "expected": 200,
+      "seconds": 0.002,
+      "json": true,
+      "handled": true
+    },
+    {
+      "case": "missing field",
+      "status": 422,
+      "expected": 422,
+      "seconds": 0.001,
+      "json": true,
+      "handled": true
+    },
+    {
+      "case": "malformed JSON",
+      "status": 422,
+      "expected": 422,
+      "seconds": 0.001,
+      "json": true,
+      "handled": true
+    },
+    {
+      "case": "wrong body shape",
+      "status": 422,
+      "expected": 422,
+      "seconds": 0.001,
+      "json": true,
+      "handled": true
+    },
+    {
+      "case": "GET /health",
+      "status": 200,
+      "expected": 200,
+      "seconds": 0.001,
+      "json": true,
+      "handled": true
+    },
+    {
+      "case": "GET /analysis/failure-rates",
+      "status": 200,
+      "expected": 200,
+      "seconds": 0.002,
+      "json": true,
+      "handled": true
+    }
+  ]
+}

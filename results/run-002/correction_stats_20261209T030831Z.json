@@ -1,0 +1,38 @@
+{
+  "invalid_records": 12,
+  "corrected": 12,
+  "permanently_failed": 0,
+  "correction_rate": 1.0,
+  "target": 0.5,
+  "mean_attempts_per_success": 1.0,
+  "by_attempt": [
+    {
+      "attempt": 1,
+      "records_in": 12,
+      "corrected": 12,
+      "still_invalid": 0,
+      "success_rate": 1.0
+    },
+    {
+      "attempt": 2,
+      "records_in": 0,
+      "corrected": 0,
+      "still_invalid": 0,
+      "success_rate": null
+    },
+    {
+      "attempt": 3,
+      "records_in": 0,
+      "corrected": 0,
+      "still_invalid": 0,
+      "success_rate": null
+    }
+  ],
+  "remaining_failure_categories": {},
+  "run_id": "run-002",
+  "stamp": "20261209T030831Z",
+  "prompt": {
+    "prompts/corrector_v1.md": "5fbf41c56c345817b4c58c76375fa532e4c6160b74a21ef194e71c8ca1e2b3cf"
+  },
+  "seconds": 99.6
+}

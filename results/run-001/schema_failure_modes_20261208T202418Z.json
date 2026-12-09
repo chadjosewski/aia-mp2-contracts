@@ -1,0 +1,110 @@
+{
+  "run_id": "run-001",
+  "stamp": "20261208T202418Z",
+  "overall": {
+    "records": 427,
+    "valid": 419,
+    "invalid": 8,
+    "validation_rate": 0.9812646370023419,
+    "errors_by_category": {
+      "format_violation": 5,
+      "missing_required_field": 4,
+      "logical_inconsistency": 3
+    },
+    "errors_by_field_and_category": [
+      {
+        "field": "clauses[].references: []",
+        "category": "format_violation",
+        "count": 5
+      },
+      {
+        "field": "schedule",
+        "category": "logical_inconsistency",
+        "count": 2
+      },
+      {
+        "field": "fees",
+        "category": "missing_required_field",
+        "count": 1
+      },
+      {
+        "field": "insurance",
+        "category": "missing_required_field",
+        "count": 1
+      },
+      {
+        "field": "risk_level",
+        "category": "missing_required_field",
+        "count": 1
+      },
+      {
+        "field": "summary",
+        "category": "missing_required_field",
+        "count": 1
+      },
+      {
+        "field": "clauses",
+        "category": "logical_inconsistency",
+        "count": 1
+      }
+    ]
+  },
+  "by_kind": {
+    "terms_sheet": {
+      "records": 50,
+      "valid": 50,
+      "invalid": 0,
+      "validation_rate": 1.0,
+      "errors_by_category": {},
+      "errors_by_field_and_category": []
+    },
+    "agreement": {
+      "records": 377,
+      "valid": 369,
+      "invalid": 8,
+      "validation_rate": 0.9787798408488063,
+      "errors_by_category": {
+        "format_violation": 5,
+        "missing_required_field": 4,
+        "logical_inconsistency": 3
+      },
+      "errors_by_field_and_category": [
+        {
+          "field": "clauses[].references: []",
+          "category": "format_violation",
+          "count": 5
+        },
+        {
+          "field": "schedule",
+          "category": "logical_inconsistency",
+          "count": 2
+        },
+        {
+          "field": "fees",
+          "category": "missing_required_field",
+          "count": 1
+        },
+        {
+          "field": "insurance",
+          "category": "missing_required_field",
+          "count": 1
+        },
+        {
+          "field": "risk_level",
+          "category": "missing_required_field",
+          "count": 1
+        },
+        {
+          "field": "summary",
+          "category": "missing_required_field",
+          "count": 1
+        },
+        {
+          "field": "clauses",
+          "category": "logical_inconsistency",
+          "count": 1
+        }
+      ]
+    }
+  }
+}

@@ -8,6 +8,7 @@ Writes, in the run directory:
 
 from __future__ import annotations
 
+import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ def _error_dict(outcome: ValidationOutcome) -> list[dict[str, Any]]:
 
 
 def validate_run(run_dir: Path) -> dict[str, Any]:
+    started = time.perf_counter()
     stamp = utc_stamp()
     outcomes: dict[str, list[ValidationOutcome]] = {}
     for kind, name in (("terms_sheet", "terms_sheets.jsonl"), ("agreement", "agreements.jsonl")):
@@ -44,6 +46,7 @@ def validate_run(run_dir: Path) -> dict[str, Any]:
         "stamp": stamp,
         "overall": failure_modes([o for items in outcomes.values() for o in items]),
         "by_kind": {kind: failure_modes(items) for kind, items in outcomes.items()},
+        "seconds": round(time.perf_counter() - started, 3),
     }
     write_json(run_dir / f"validated_data_{stamp}.json", validated)
     write_jsonl(run_dir / f"invalid_{stamp}.jsonl", invalid)

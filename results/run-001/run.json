@@ -1,0 +1,19 @@
+{
+  "run_id": "run-001",
+  "stage": "generate",
+  "seed": 20261208,
+  "terms_sheets": 50,
+  "agreements_per_sheet": [
+    5,
+    10
+  ],
+  "planned_agreements": 377,
+  "generator_model": "gemma-4-26b-a4b-it-q4_0",
+  "generator_temperature": 0.8,
+  "generator_mode": "json",
+  "prompts": {
+    "prompts/terms_sheet_v1.md": "60117a5a03a79657379116ea094a8318a947ee046984ab6a7919f4cd8a0fe12c",
+    "prompts/agreement_v1.md": "75313737f0f73e59d8b4c8aaca0a3beeb36e8688d3c45ce242fdab409b967d4a",
+    "prompts/styles_v1.toml": "c131029618363785f5faffbb2b34418f77eb6db447bd641e4b163408db85b410"
+  }
+}

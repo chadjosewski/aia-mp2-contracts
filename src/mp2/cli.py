@@ -93,6 +93,13 @@ def _cmd_review_summary(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_summary(args: argparse.Namespace) -> int:
+    from mp2.summary import pipeline_summary
+
+    print(json.dumps(pipeline_summary(Path(args.runs_dir) / args.run_id), indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mp2")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -140,6 +147,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("run_id")
     p.add_argument("--runs-dir", default="runs")
     p.set_defaults(func=_cmd_review_summary)
+
+    p = sub.add_parser("summary", help="write pipeline_summary_{stamp}.json for a run")
+    p.add_argument("run_id")
+    p.add_argument("--runs-dir", default="runs")
+    p.set_defaults(func=_cmd_summary)
 
     args = parser.parse_args(argv)
     return args.func(args)

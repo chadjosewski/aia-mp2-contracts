@@ -1,8 +1,10 @@
 # Mini Project 2: engineering contract review data
 
-**Status: in development.** Schemas, the clause taxonomy and the validation categories are
-built and tested. Generation, labeling, correction, the judge, the charts and the API are
-not built yet, and no model has been run. Nothing below reports a result.
+**Status (2026-12-09):** the pipeline runs end to end: generation, validation, failure
+labels, correction loop, charts, review API and pipeline summary. Two full runs are
+reported below; `run-002` is the run the project reports. The optional LLM judge is built
+and wired into the API but **has not been evaluated yet**: the local model chosen for it was
+not available when this was written, so no judge figure appears here.
 
 This is Mini Project 2 of the newline AI Accelerator, adapted from the course's resume
 coach to engineering contracts. The pipeline generates synthetic professional-services
@@ -12,6 +14,98 @@ it answers, corrects invalid records and serves the review through a REST API.
 The data is entirely synthetic. No contract text from a client, an employer or any
 confidential source is used, and no commercial standard form is copied. This is a course
 exercise, not legal advice and not a contract-review product.
+
+## Results (`run-002`)
+
+Generator: Gemma 4 26B A4B (Q4_0, local, thinking off), prompts `terms_sheet_v1`,
+`agreement_v2`, five drafting styles. Labels: `labels_v3`. Everything below comes from
+`results/run-002/`.
+
+| Measure | Result | Course target |
+| --- | --- | --- |
+| Terms sheets / agreements / pairs | 50 / 377 / 377 (365 labeled; 12 pairs whose agreement failed validation are not labeled) | 50+ / 250+ pairs |
+| Fit levels and drafting styles | each between 19 % and 21 % of pairs | at least 15 % each |
+| Schema validation | 97.2 % (terms sheets 100 %, agreements 96.8 %) | above 90 % |
+| Agreements inside their planned fit band | 360 of 365 | |
+| Correction loop | 12 of 12 invalid agreements corrected, all on the first attempt; all 12 audited as genuine repairs | above 50 % within 3 attempts |
+| Human spot check, 10 pairs | 0.50 pair agreement with `labels_v2`; 0.80 with `labels_v3`, after fixing the disagreements found on the same pairs (not an independent measure) | 80 % |
+| `POST /review-contract`, rules only | median 3 ms, worst 68 ms over 30 requests | under 2 s |
+| `POST /review-contract`, with judge | not measured yet | under 10 s |
+| API edge cases | 7 of 7 handled (empty clause list 200; missing field, malformed JSON and wrong body 422 with JSON detail) | |
+
+Failure rates by planned fit level (share of pairs flagged):
+
+| Flag | excellent | good | partial | poor | mismatch |
+| --- | --- | --- | --- | --- | --- |
+| Low clause overlap | 0.00 | 0.00 | 0.00 | 1.00 | 1.00 |
+| Insurance shortfall | 0.00 | 0.00 | 0.00 | 0.25 | 0.52 |
+| Risk mismatch | 0.00 | 0.00 | 0.07 | 0.50 | 1.00 |
+| Missing core clauses | 0.00 | 0.18 | 0.51 | 1.00 | 1.00 |
+| Implausible commitment | 0.11 | 0.26 | 0.36 | 0.50 | 0.52 |
+| Vague language | 0.04 | 0.08 | 0.22 | 0.24 | 0.23 |
+| Any failure | 0.12 | 0.41 | 0.76 | 1.00 | 1.00 |
+
+The six charts are in `results/run-002/visualizations/`.
+
+## What changed between runs
+
+Three iterations are logged in [ITERATION_LOG.md](ITERATION_LOG.md), each with the
+metric before and after:
+
+1. **Labeler, guarantee phrases** (`labels_v1` -> `labels_v2`): ordinary standard-of-care
+   wording ("warrants that the services shall be performed with the degree of skill and
+   care ...") and negated guarantees no longer count as implausible commitments.
+2. **Generator, licence dates** (`agreement_v1` -> `agreement_v2`): `run-001` had no date in
+   its prompt, and 236 of 430 licences had expired before the work started. Stating a
+   reference date cut false implausible flags from 177 of 295 unplanted agreements to 12 of
+   292. `run-002` reuses `run-001`'s terms sheets and plans, so only the prompt differs.
+3. **Labeler, from the human spot check** (`labels_v2` -> `labels_v3`): "the Client's sole
+   satisfaction" counts as an implausible commitment, and the parties' own names no longer
+   count as repetition (46 false vague flags removed, none of them planted).
+
+`run-001` is kept in `results/run-001/` as the before-picture of iteration 2 (labeled with
+`labels_v2`).
+
+## Self-evaluation
+
+- **Can a "poor fit" label be explained?** Yes. Every label record carries its evidence: the
+  asked and written clause types, the missing core clauses, the insurance ratio, the risk
+  gap, and the phrases, absolute clauses and dates that set the two text flags
+  (`failure_labels_*.jsonl`, `evidence`).
+- **Do the charts show something non-obvious?** Two things. Risk level is U-shaped: agreements
+  at the lowest (0) and highest (3-4) risk levels fail far more often (any failure 0.87 and
+  0.81-0.94) than those at levels 1-2 (0.41-0.58), because the mismatches sit two or three
+  levels from the owner's, which pushes them to the ends of the scale. And drafting style
+  matters little: any-failure rates run from 0.61 (international style) to 0.73 (short-form
+  letter). Niche projects fail slightly less often than standard ones (0.61 against 0.66).
+- **Does the correction loop improve data or mask errors?** Mostly it improves it, but not
+  always. `tools/audit_corrections.py` checks that a correction changed only the fields in
+  error and filled nothing with placeholders. `run-002`: 12 of 12 genuine. `run-001`: 7 of 8
+  genuine, and 1 masked: an agreement missing its fees, insurance, risk level and summary came
+  back with a fee of 1 USD and still no clauses. It passes the schema; the data is invented.
+- **Does the API handle edge cases?** Yes, 7 of 7 (above).
+- **Are failures distributed as expected across fit levels?** The four structural flags rise
+  with poorer fit by construction: fit levels are controlled by a seeded plan, so these rates
+  mostly show that the generator followed its plans. The two text flags rise too, but less
+  steeply.
+
+## Limits found
+
+1. **Planted flaws and the labeler share vocabulary.** The generator's vague-drafting
+   instruction names "best efforts", "sole satisfaction", "including but not limited to" and
+   "any and all", which the vague-language rule counts. Recall on planted vague drafts
+   (53 of 53) is therefore partly circular and is not evidence that the rules detect vague
+   drafting in general.
+2. **Rules cannot see missing precision.** The two disagreements left after `labels_v3` are
+   plain-English drafts whose operative terms are not measurable. No phrase list catches
+   that; it is what the judge is for, and the judge is not evaluated yet.
+3. **The human check is small and LLM-assisted.** 10 pairs, labeled with an LLM as verifier,
+   and the 0.80 agreement was reached by fixing disagreements on those same pairs.
+4. **The generator follows instructions only partly.** With `agreement_v2`, licences are
+   current at the start but 289 of 431 expire before completion, against the prompt. The
+   model also repeatedly wrote a clause field as the literal key `"references: []"`.
+5. **One generator model and low name diversity.** All drafts come from one model at one
+   temperature; invented firm names repeat, and clause headings often copy the plan's names.
 
 ## The mapping
 
@@ -55,16 +149,34 @@ Every schema error falls into one of four categories (`src/mp2/validation.py`):
 
 ## Quickstart
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.12, [uv](https://docs.astral.sh/uv/) and an OpenAI-compatible model
+server (llama-server, Ollama or LM Studio). Copy `config.example.toml` to `config.toml`
+and set the endpoints.
 
 ```
 uv sync --all-extras
 uv run pytest
-uv run mp2 schemas          # writes the JSON schemas to docs/schemas/
 ```
 
-Model settings go in `config.toml` (copy `config.example.toml`). Any OpenAI-compatible
-server works; this project runs on local models only.
+## Running the pipeline
+
+| Step | Command | Writes (in `runs/<run-id>/`) |
+| --- | --- | --- |
+| 1. Generate | `uv run mp2 generate <run-id> [--agreement-prompt prompts/agreement_v2.md]` | `terms_sheets.jsonl`, `agreements.jsonl`, `pairs.jsonl`, plans, `run.json` |
+| 2. Validate | `uv run mp2 validate <run-id>` | `validated_data_*.json`, `invalid_*.jsonl`, `schema_failure_modes_*.json` |
+| 3. Label | `uv run mp2 label <run-id>` | `failure_labels_*.jsonl`, `failure_stats_*.json` |
+| 4. Charts | `uv run mp2 charts <run-id>` | `visualizations/*.png` |
+| 5. Correct | `uv run mp2 correct <run-id>` | `corrections_*.jsonl`, `correction_stats_*.json` |
+| Spot check | `uv run mp2 review <run-id>`, then `uv run mp2 review-summary <run-id>` | `spot_check_human.jsonl` |
+| API | `MP2_RUN_DIR=runs/<run-id> uv run uvicorn mp2.api:app --port 8092` | OpenAPI docs at `/docs` |
+| Summary | `uv run mp2 summary <run-id>` | `pipeline_summary_*.json` |
+
+`runs/` is git-ignored. `tools/export_results.py` copies a run's reportable files into
+`results/<run-id>/`, under the course's names (`terms_sheets_{stamp}.jsonl` for job
+descriptions, `agreements_{stamp}.jsonl` for resumes, `pairs_{stamp}.jsonl`), and refuses to
+write anything that contains a local machine name, account or path. Other tools:
+`compare_runs.py`, `audit_corrections.py`, `spot_agreement.py`, `api_timing.py`,
+`pilot_check.py`, `reuse_terms_sheets.py`.
 
 ## Sources
 

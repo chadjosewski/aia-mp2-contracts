@@ -1,0 +1,16 @@
+{
+  "pair_ids": [
+    "run-002-pr045-05",
+    "run-002-pr035-03",
+    "run-002-pr041-03",
+    "run-002-pr027-00",
+    "run-002-pr007-02",
+    "run-002-pr012-01",
+    "run-002-pr005-00",
+    "run-002-pr009-02",
+    "run-002-pr009-09",
+    "run-002-pr006-00"
+  ],
+  "created": "20261209T031031Z",
+  "labels_file": "failure_labels_20261209T025759Z.jsonl"
+}
