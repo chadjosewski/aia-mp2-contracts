@@ -48,3 +48,28 @@ Side effects, measured in the same comparison (`tools/compare_runs.py`):
   written as the literal key `"references: []"` (5 errors in 4 records before, 18 errors in 8
   records after). The longer prompt is a likely cause; not tested.
 - Fit-band adherence: 367/369 before, 360/365 after.
+
+### Iteration 3: Two rule fixes from the human spot check
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-09 |
+| Component | Labeler (`config/labels_v2.toml` -> `config/labels_v3.toml`, `labels.py`) |
+| Change | (a) "sole satisfaction", "complete satisfaction of the client" and "entire satisfaction" become implausible-commitment phrases; (b) the repeated-word check in vague language ignores the parties' own names and defined roles (client, owner, district, agency ...) |
+| Reason | The human spot check of 10 `run-002` pairs (LLM-assisted, `spot_check_human.jsonl`) agreed on 5 of 10 pairs. Two disagreements: a performance standard set by "the Client's sole satisfaction" replaces the standard of care and cannot be insured, but labels_v2 only counted it as vague. One: "District", the defined party name, made a formal agreement count as repetitive |
+| Before | labels_v2 on the spot sample: pair agreement 0.50; implausible 0.80, vague 0.70, other four flags 1.00. On all of `run-002`: implausible 0.230, vague 0.285; vague flags on agreements with no planted flaw 51 of 312 |
+| After | labels_v3 on the spot sample: pair agreement 0.80; implausible 1.00, vague 0.80. On all of `run-002`: implausible 0.348, vague 0.159; vague flags with no planted flaw 5 of 312 |
+| Delta | +0.30 pair agreement on the spot sample; 46 false vague flags removed (their repeated words were firm names such as "structural", "engineering", "stormwater"), none of them planted; planted recall unchanged (vague 53/53, implausible 72/73); 43 implausible flags added, all on "sole satisfaction" |
+| Keep/Revert | Keep. labels_v1 and labels_v2 stay in the repository unchanged |
+
+Limits of this entry:
+
+- The rules were changed to fix disagreements found on these same 10 pairs, so 0.80 is
+  agreement after tuning on the sample, not an independent measure. A fresh sample of
+  pairs would give one.
+- "sole satisfaction" is also one of the phrases the generator's vague-drafting instruction
+  asks for, so after this change a planted vague draft is usually flagged implausible too:
+  the two flags now overlap by design.
+- The two remaining disagreements are plain-English drafts whose operative terms are not
+  measurable (pr041-03, pr012-01). A phrase list cannot see missing precision; this is
+  the case the optional LLM judge is meant for.

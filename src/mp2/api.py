@@ -27,7 +27,7 @@ from mp2.runs import read_json
 from mp2.schemas import Agreement, TermsSheet
 from mp2.validation import validate_record
 
-THRESHOLDS = load_thresholds(Path(os.environ.get("MP2_THRESHOLDS", "config/labels_v2.toml")))
+THRESHOLDS = load_thresholds(Path(os.environ.get("MP2_THRESHOLDS", "config/labels_v3.toml")))
 
 RECOMMENDATIONS = {
     "low_overlap": "Add the clauses the terms sheet asks for; the draft covers too few of them.",

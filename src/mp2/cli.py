@@ -117,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("label", help="stage 3: six failure labels per valid pair")
     p.add_argument("run_id")
     p.add_argument("--runs-dir", default="runs")
-    p.add_argument("--thresholds", default="config/labels_v2.toml")
+    p.add_argument("--thresholds", default="config/labels_v3.toml")
     p.set_defaults(func=_cmd_label)
 
     p = sub.add_parser("charts", help="stage 4: the six charts as PNG")

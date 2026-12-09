@@ -40,7 +40,7 @@ _STOPWORDS = {
 }
 
 
-def load_thresholds(path: Path = Path("config/labels_v2.toml")) -> dict[str, Any]:
+def load_thresholds(path: Path = Path("config/labels_v3.toml")) -> dict[str, Any]:
     return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
@@ -85,9 +85,11 @@ def _phrase_hits(text: str, phrases: list[str], skip_negated: bool = False) -> l
     return hits
 
 
-def _repeated_words(text: str, times: int, window: int) -> list[str]:
+def _repeated_words(
+    text: str, times: int, window: int, exclude: frozenset[str] = frozenset()
+) -> list[str]:
     words = [w for w in re.findall(r"[a-z][a-z-]+", text.lower())
-             if len(w) > 4 and w not in _STOPWORDS]
+             if len(w) > 4 and w not in _STOPWORDS and w not in exclude]
     found: set[str] = set()
     for i in range(len(words)):
         span = words[i:i + window]
@@ -121,8 +123,13 @@ def implausible(agreement: Agreement, cfg: dict[str, Any]) -> tuple[bool, dict[s
 
 def vague(agreement: Agreement, cfg: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
     phrases = _phrase_hits(_text(agreement), cfg["phrases"])
+    exclude: frozenset[str] = frozenset()
+    if cfg.get("exclude_party_names"):      # labels_v3 on
+        names = f"{agreement.client.organization} {agreement.consultant.organization}"
+        exclude = frozenset(re.findall(r"[a-z][a-z-]+", names.lower())) | frozenset(
+            cfg.get("role_words", []))
     repeats = _repeated_words(agreement.summary, cfg["repeat_word_times"],
-                              cfg["repeat_window_words"])
+                              cfg["repeat_window_words"], exclude)
     fired = len(phrases) >= cfg["phrases_at_least"] or bool(repeats)
     return fired, {"vague_phrases": phrases, "repeated_words": repeats}
 

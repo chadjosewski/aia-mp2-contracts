@@ -62,7 +62,7 @@ def stats(df: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def label_run(run_dir: Path, thresholds: Path = Path("config/labels_v2.toml")) -> dict[str, Any]:
+def label_run(run_dir: Path, thresholds: Path = Path("config/labels_v3.toml")) -> dict[str, Any]:
     cfg = load_thresholds(thresholds)
     validated = read_json(latest(run_dir, "validated_data"))
     sheets = {r["metadata"]["trace_id"]: TermsSheet.model_validate(r)

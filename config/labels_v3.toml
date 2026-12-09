@@ -1,0 +1,53 @@
+# Thresholds for the six failure labels (labels_v3; labels_v1.toml and labels_v2.toml are kept unchanged). Every change here is an
+# iteration-log entry with the metric before and after.
+
+[overlap]
+# Clause overlap (Jaccard) below this flags `low_overlap`. 0.40 is the lower edge of the
+# course's partial band: poor and mismatch agreements should fall under it.
+low_overlap_below = 0.40
+
+[insurance]
+# Professional liability limit below this share of the required minimum flags
+# `insurance_shortfall` (the course's "under 50 % of required experience").
+shortfall_ratio_below = 0.50
+
+[risk]
+# A gap of more than this many levels flags `risk_mismatch` (the course's seniority rule).
+max_level_gap = 1
+
+[implausible]
+# `implausible_commitment` (the course's hallucinated skills) fires on any of:
+absolute_obligations_at_least = 3        # clauses marked "absolute"
+absolute_share_at_least = 0.40           # or this share of all clauses
+guarantee_phrases = [
+  # v2: "warrants that" and "warranty that" removed: ordinary wording for the standard of
+  # care and licensing. Negated hits ("does not constitute a guarantee") are ignored in code.
+  "guarantee", "guarantees", "guaranteed",
+  "fit for every", "fit for all", "fitness for any purpose", "fitness for every",
+  "absolute certainty", "absolutely", "will not exceed the estimate",
+  "shall not exceed the estimate", "error-free", "free of all errors", "free from all defects",
+  # v3: a standard of performance set by the client's sole satisfaction replaces the
+  # professional standard of care and cannot be insured (spot check, run-002).
+  "sole satisfaction", "complete satisfaction of the client", "entire satisfaction",
+]
+guarantee_phrases_at_least = 1
+
+[vague]
+# `vague_language` (the course's awkward language) fires when the summary and clauses
+# together hold this many vague or boilerplate phrases, or the summary repeats one
+# content word this many times within the window.
+phrases = [
+  "best efforts", "best endeavours", "sole satisfaction", "sole discretion",
+  "including but not limited to", "including without limitation", "any and all",
+  "each and every", "to the extent practicable", "as may be required", "as appropriate",
+  "in a timely manner", "industry best practices", "best practices", "world-class",
+  "cutting-edge", "state-of-the-art", "synergy", "holistic", "seamless", "robust",
+  "comprehensive", "high-quality", "fully satisfactory", "reasonable satisfaction",
+]
+phrases_at_least = 5
+repeat_word_times = 3
+repeat_window_words = 30
+# v3: the parties' own names and defined roles are not counted as repetition: formal
+# agreements repeat them by design (spot check, run-002).
+exclude_party_names = true
+role_words = ["client", "owner", "consultant", "agency", "district", "authority", "city", "county", "state", "department", "institute", "university", "company", "contractor", "engineer", "design-builder"]
