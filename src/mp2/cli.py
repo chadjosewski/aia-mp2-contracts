@@ -79,6 +79,20 @@ def _cmd_correct(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_review(args: argparse.Namespace) -> int:
+    from mp2.review import run_review
+
+    print(run_review(Path(args.runs_dir) / args.run_id))
+    return 0
+
+
+def _cmd_review_summary(args: argparse.Namespace) -> int:
+    from mp2.review import summarise
+
+    print(json.dumps(summarise(Path(args.runs_dir) / args.run_id), indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mp2")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -116,6 +130,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", default="config.toml")
     p.add_argument("--prompt", default="prompts/corrector_v1.md")
     p.set_defaults(func=_cmd_correct)
+
+    p = sub.add_parser("review", help="step 3: the human spot check of 10 labeled pairs")
+    p.add_argument("run_id")
+    p.add_argument("--runs-dir", default="runs")
+    p.set_defaults(func=_cmd_review)
+
+    p = sub.add_parser("review-summary", help="agreement between the reviewer and the labels")
+    p.add_argument("run_id")
+    p.add_argument("--runs-dir", default="runs")
+    p.set_defaults(func=_cmd_review_summary)
 
     args = parser.parse_args(argv)
     return args.func(args)
