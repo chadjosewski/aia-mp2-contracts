@@ -108,6 +108,7 @@ def agreement_prompt(
     plan: AgreementPlan,
     styles: dict[str, dict[str, str]],
     commencement: date,
+    reference_date: str = "2026-12-08",
 ) -> str:
     """The terms sheet as the model wrote it, with the plan's facts as the fallback."""
     style = styles[plan.drafting_style.value]
@@ -138,6 +139,7 @@ def agreement_prompt(
         risk_level=int(plan.risk_level),
         risk_description=RISK_DESCRIPTIONS[int(plan.risk_level)],
         commencement_date=commencement.isoformat(),
+        reference_date=reference_date,   # unused by agreement_v1
         flaw_instructions="\n".join(flaws) if flaws else FLAW_TEXT["clean"],
     )
 
@@ -248,7 +250,8 @@ def generate(
             continue
         commencement = commencement_for(plan, run.seed)
         prompt = agreement_prompt(
-            ag_template, sheet_records.get(sheet_id, {}), sheet, plan, styles, commencement
+            ag_template, sheet_records.get(sheet_id, {}), sheet, plan, styles, commencement,
+            run.reference_date,
         )
         result = call([{"role": "user", "content": prompt}])
         record = _record(result, {

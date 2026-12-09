@@ -19,6 +19,8 @@ class RunSettings(BaseModel):
     terms_sheet_prompt: Path = Path("prompts/terms_sheet_v1.md")
     agreement_prompt: Path = Path("prompts/agreement_v1.md")
     styles_path: Path = Path("prompts/styles_v1.toml")
+    # "today" for prompts that state it (agreement_v2 on); fixed so runs are reproducible
+    reference_date: str = "2026-12-08"
     runs_dir: Path = Path("runs")
 
 

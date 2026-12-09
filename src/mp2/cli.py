@@ -24,6 +24,8 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     from mp2.generate import generate
 
     config = load_config(Path(args.config))
+    if args.agreement_prompt:
+        config.run.agreement_prompt = Path(args.agreement_prompt)
     per_sheet = tuple(args.per_sheet) if args.per_sheet else None
     run_dir = generate(config, args.run_id, sheets=args.sheets, per_sheet=per_sheet)
     print(run_dir)
@@ -90,6 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", default="config.toml")
     p.add_argument("--sheets", type=int, help="override run.terms_sheets (pilot runs)")
     p.add_argument("--per-sheet", type=int, nargs=2, metavar=("MIN", "MAX"))
+    p.add_argument("--agreement-prompt", help="override run.agreement_prompt")
     p.set_defaults(func=_cmd_generate)
 
     p = sub.add_parser("validate", help="stage 2: validate and categorize failures")
