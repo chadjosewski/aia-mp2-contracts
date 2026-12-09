@@ -23,3 +23,28 @@ That is a real timeline defect in the generated data, which the course counts as
 hallucination, so the rule stays. Its cause is the generator prompt, which gives no current
 date and does not say the licence must be valid through the work; a later generator
 iteration can test that fix.
+
+### Iteration 2: Licence dates in the agreement prompt
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-08 |
+| Component | Generator (`prompts/agreement_v1.md` -> `prompts/agreement_v2.md`) |
+| Change | The prompt states a fixed reference date ("Today is 2026-12-08") and requires every licence to be issued before it and current for the whole of the work. Nothing else changed: `run-002` reuses `run-001`'s 50 terms sheets (`tools/reuse_terms_sheets.py`) and the same seeded plans, and both are labeled with labels_v2 |
+| Reason | In `run-001`, 236 of 430 licences had expired before the work started, because the prompt gave the model no date. 167 of the 251 implausible-commitment flags had that as their only trigger, so the flag fired on 57 % of excellent-fit agreements and hid the planted flaws |
+| Before | `run-001`: implausible_commitment 0.680 overall (excellent 0.57, mismatch 0.69); flagged on 177 of 295 agreements with no planted flaw; licences expired before start 236/430 |
+| After | `run-002`: implausible_commitment 0.230 overall (excellent 0.08, good 0.18, partial 0.16, poor 0.38, mismatch 0.37); flagged on 12 of 292 with no planted flaw; licences expired before start 2/431 |
+| Delta | -0.45 overall; false flags on unplanted agreements 177 -> 12; planted recall 74/74 -> 72/73; vague-language recall unchanged (54/54 -> 53/53) |
+| Keep/Revert | Keep. `run-002` is the run the project reports |
+
+Side effects, measured in the same comparison (`tools/compare_runs.py`):
+
+- The model followed only half of the new instruction: licences that expire before completion
+  rose from 145 to 289 of about 430. labels_v2 flags only licences expired before the work
+  starts, since a licence that lapses mid-project is normally renewed, so this is recorded,
+  not flagged.
+- Schema validation fell from 98.1 % to 97.2 % (agreements 97.9 % to 96.8 %), still above the
+  90 % target. The rise comes from one error the model also made in `run-001`: a clause field
+  written as the literal key `"references: []"` (5 errors in 4 records before, 18 errors in 8
+  records after). The longer prompt is a likely cause; not tested.
+- Fit-band adherence: 367/369 before, 360/365 after.
