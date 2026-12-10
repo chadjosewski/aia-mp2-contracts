@@ -73,3 +73,23 @@ Limits of this entry:
 - The two remaining disagreements are plain-English drafts whose operative terms are not
   measurable (pr041-03, pr012-01). A phrase list cannot see missing precision; this is
   the case the optional LLM judge is meant for.
+
+### Iteration 4a: Faster judge model
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-09 |
+| Component | LLM judge (`config.toml` [judge]: Qwen3.5-122B-A10B on the Linux laptop -> Qwen3.6-35B-A3B `UD-Q4_K_M` on the workstation's two GPUs). Prompt unchanged (`prompts/judge_v1.md`), temperature 0, thinking off |
+| Change | Only the judge model. Same 60 evaluation pairs (the 10 human spot-check pairs plus 50 seeded others), same tool (`tools/judge_eval.py`, now with `--tag` so both judges' results are kept) |
+| Reason | With the 122B judge, `POST /review-contract` took 36.3 s median and 72.9 s worst with the judge on, against a 10 s target. The 35B model activates about 3B parameters per token, against 10B, and fits in GPU memory |
+| Before | 122B: verdict latency 39.6 s median, 90.4 s max; API with judge 36.3 s median, 72.9 s worst. Human spot check: implausible 10/10, vague 8/10 (positives 4/4, negatives 4/6). Planted negatives correctly left unflagged: implausible 24/46, vague 26/52 |
+| After | 35B: verdict latency 4.0 s median, 7.8 s max, 60/60 parsed; API with judge 3.9 s median, 6.9 s worst over 10 requests (without the judge unchanged: 3 ms median, 43 ms worst). Human spot check: implausible 10/10, vague 6/10 (positives 3/4, negatives 3/6). Planted negatives correctly left unflagged: implausible 30/46, vague 35/52; planted positives still all caught (14/14, 8/8) |
+| Delta | Latency target met (about 9x faster). Vague-language agreement with the human labels -2 pairs; over-flagging of unplanted pairs lower on the 60-pair set. The two judges give the same implausible verdict on 50/60 pairs and the same vague verdict on 39/60 |
+| Keep/Revert | Pending. Latency passes, but the quality gate set before the run (no drop below 10/10 implausible and 8/10 vague on the human pairs) fails on vague language |
+
+Limits of this entry:
+
+- The human set is 10 pairs; the vague drop is two of them (4 pairs differ between the two
+  judges: pr009-09, pr012-01, pr027-00, pr035-03). Neither judge is calibrated by this.
+- The first evaluation process exited after 59 of 60 verdicts with no error written; the
+  resumed run completed the last one. Cause not found.

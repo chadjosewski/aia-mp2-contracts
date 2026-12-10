@@ -62,6 +62,9 @@ def main() -> None:
     ap.add_argument("run_dir")
     ap.add_argument("--config", default="config.toml")
     ap.add_argument("--n", type=int, default=50)
+    ap.add_argument("--tag", default="",
+                    help="suffix for output files, e.g. _qwen36 (keeps earlier judges' results)")
+    ap.add_argument("--prompt", default=None, help="judge prompt file (default judge_v1)")
     args = ap.parse_args()
     run = Path(args.run_dir)
     config = load_config(Path(args.config))
@@ -79,9 +82,10 @@ def main() -> None:
     others = sorted(set(labels) - set(spot))
     sample = spot + random.Random("judge-eval").sample(others, args.n)
 
-    out = run / "judge_eval.jsonl"
+    out = run / f"judge_eval{args.tag}.jsonl"
     done = {r["pair_id"] for r in read_jsonl(out)}
-    judge = Judge(config.judge)
+    prompt_name = Path(args.prompt).stem if args.prompt else "judge_v1"
+    judge = Judge(config.judge, prompt=Path(args.prompt)) if args.prompt else Judge(config.judge)
     for i, pid in enumerate(sample, 1):
         if pid in done:
             continue
@@ -101,7 +105,7 @@ def main() -> None:
     ok = [r for r in rows if r["verdict"]]
     truth = _truth(run)
     summary: dict[str, Any] = {
-        "run": run.name, "judge_model": config.judge.model, "prompt": "judge_v1",
+        "run": run.name, "judge_model": config.judge.model, "prompt": prompt_name,
         "pairs": len(rows), "verdicts": len(ok), "failed": len(rows) - len(ok),
         "latency_seconds": {
             "median": statistics.median(r["latency_seconds"] for r in rows),
@@ -127,7 +131,7 @@ def main() -> None:
             r["verdict"]["overall_quality_score"])
     summary["mean_quality_score_by_fit"] = {k: round(statistics.mean(v), 3)
                                             for k, v in by_fit.items()}
-    write_json(run / "judge_eval_summary.json", summary)
+    write_json(run / f"judge_eval{args.tag}_summary.json", summary)
     print(json.dumps(summary, indent=1))
 
 
