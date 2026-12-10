@@ -1,6 +1,6 @@
 {
   "run_id": "run-002",
-  "stamp": "20261210T014049Z",
+  "stamp": "20261210T201023Z",
   "generator_model": "gemma-4-26b-a4b-it-q4_0",
   "prompts": {
     "prompts/terms_sheet_v1.md": "60117a5a03a79657379116ea094a8318a947ee046984ab6a7919f4cd8a0fe12c",
@@ -79,18 +79,18 @@
     "run": "run-002",
     "review_without_judge": {
       "n": 30,
-      "p50_s": 0.002,
-      "p95_s": 0.005,
-      "max_s": 0.042,
+      "p50_s": 0.003,
+      "p95_s": 0.006,
+      "max_s": 0.044,
       "target_s": 2.0
     },
     "review_with_judge": {
-      "n": 5,
-      "p50_s": 36.288,
-      "p95_s": 69.467,
-      "max_s": 72.943,
+      "n": 10,
+      "p50_s": 4.026999999999999,
+      "p95_s": 4.838,
+      "max_s": 6.898,
       "target_s": 10.0,
-      "verdicts_returned": 5
+      "verdicts_returned": 10
     },
     "edge_cases_handled": 7,
     "edge_cases": 7

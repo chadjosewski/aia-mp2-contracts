@@ -1,10 +1,10 @@
 # Mini Project 2: engineering contract review data
 
-**Status (2026-12-09):** the pipeline runs end to end: generation, validation, failure
+**Status (2026-12-10):** the pipeline runs end to end: generation, validation, failure
 labels, correction loop, charts, review API and pipeline summary. Two full runs are
-reported below; `run-002` is the run the project reports. The optional LLM judge
-(Qwen3.5-122B-A10B, local) is evaluated on 60 pairs; it is slow on local hardware and misses
-the 10 s target with the judge on.
+reported below; `run-002` is the run the project reports. Every course target below is met,
+including the 80 % human spot check on a second, independent sample and the 10 s API
+target with the optional LLM judge (Qwen3.6-35B-A3B, local).
 
 This is Mini Project 2 of the newline AI Accelerator, adapted from the course's resume
 coach to engineering contracts. The pipeline generates synthetic professional-services
@@ -28,9 +28,10 @@ Generator: Gemma 4 26B A4B (Q4_0, local, thinking off), prompts `terms_sheet_v1`
 | Schema validation | 97.2 % (terms sheets 100 %, agreements 96.8 %) | above 90 % |
 | Agreements inside their planned fit band | 360 of 365 | |
 | Correction loop | 12 of 12 invalid agreements corrected, all on the first attempt; all 12 audited as genuine repairs | above 50 % within 3 attempts |
-| Human spot check, 10 pairs | 0.50 pair agreement with `labels_v2`; 0.80 with `labels_v3`, after fixing the disagreements found on the same pairs (not an independent measure) | 80 % |
-| `POST /review-contract`, rules only | median 2 ms, worst 42 ms over 30 requests | under 2 s |
-| `POST /review-contract`, with judge | median 36.3 s, worst 72.9 s over 5 requests; **target missed** | under 10 s |
+| Human spot check, round 1 (10 pairs) | 0.50 pair agreement with `labels_v2`; 0.80 with `labels_v3`, after fixing the disagreements found on the same pairs (not an independent measure) | 80 % |
+| Human spot check, round 2 (10 new pairs) | **0.80** pair agreement with `labels_v3` frozen: an independent measure | 80 % |
+| `POST /review-contract`, rules only | median 3 ms, worst 44 ms over 30 requests | under 2 s |
+| `POST /review-contract`, with judge | median 4.0 s, worst 6.9 s over 10 requests | under 10 s |
 | API edge cases | 7 of 7 handled (empty clause list 200; missing field, malformed JSON and wrong body 422 with JSON detail) | |
 
 Failure rates by planned fit level (share of pairs flagged):
@@ -49,41 +50,48 @@ The six charts are in `results/run-002/visualizations/`.
 
 ## The LLM judge
 
-The judge (`prompts/judge_v1.md`, Qwen3.5-122B-A10B Q4_K_M, temperature 0, thinking off) is
-a different model family from the generator (Gemma 4), so its agreement with the generated
-data is not the generator agreeing with itself. It returns the course's judge schema,
-adapted: implausible commitments, vague language, a 0-1 quality score, a fit assessment,
-recommendations and red flags. It is optional per request (`"use_judge": true`).
+The judge (`prompts/judge_v2.md`, Qwen3.6-35B-A3B `UD-Q4_K_M`, temperature 0, thinking off,
+on two 16 GB GPUs) is a different model family from the generator (Gemma 4), so its
+agreement with the generated data is not the generator agreeing with itself. It returns
+the course's judge schema, adapted: implausible commitments, vague language, a 0-1 quality
+score, a fit assessment, recommendations and red flags. It is optional per request
+(`"use_judge": true`).
 
-`tools/judge_eval.py` ran it on the 10 human spot-check pairs and 50 other seeded pairs
-(`results/run-002/judge_eval_summary.json`): 60 verdicts, none failed.
+`tools/judge_eval.py` ran it on the 10 round-1 spot-check pairs and 50 other seeded pairs
+(`judge_eval_qwen36_v2_summary.json`: 60 verdicts, none failed), and on the 10 round-2 pairs
+before they were labeled (`judge_eval_r2_qwen36_v2_summary.json`).
 
 | Compared with | Flag | Agreement | Hit rate on positives | Hit rate on negatives |
 | --- | --- | --- | --- | --- |
-| Human spot check (10 pairs) | Implausible commitment | 1.00 | 6 of 6 | 4 of 4 |
-| Human spot check (10 pairs) | Vague language | 0.80 | 4 of 4 | 4 of 6 |
-| Planted flaws (60 pairs) | Implausible commitment | 0.63 | 14 of 14 | 24 of 46 |
-| Planted flaws (60 pairs) | Vague language | 0.57 | 8 of 8 | 26 of 52 |
-| Rule labels, `labels_v3` (60 pairs) | Implausible commitment | 0.75 | 21 of 21 | 24 of 39 |
-| Rule labels, `labels_v3` (60 pairs) | Vague language | 0.57 | 8 of 8 | 26 of 52 |
+| Human, round 2 (10 pairs, independent) | Implausible commitment | 0.70 | 4 of 4 | 3 of 6 |
+| Human, round 2 (10 pairs, independent) | Vague language | 1.00 | 1 of 1 | 9 of 9 |
+| Human, round 1 (10 pairs, prompt tuned on them) | Implausible commitment | 1.00 | 6 of 6 | 4 of 4 |
+| Human, round 1 (10 pairs, prompt tuned on them) | Vague language | 0.90 | 3 of 4 | 6 of 6 |
+| Planted flaws (60 pairs) | Implausible commitment | 0.78 | 14 of 14 | 33 of 46 |
+| Planted flaws (60 pairs) | Vague language | 0.90 | 8 of 8 | 46 of 52 |
+| Rule labels, `labels_v3` (60 pairs) | Implausible commitment | 0.87 | 20 of 21 | 32 of 39 |
+| Rule labels, `labels_v3` (60 pairs) | Vague language | 0.90 | 8 of 8 | 46 of 52 |
 
-Mean quality score falls with fit: excellent 0.81, good 0.65, partial 0.58, poor 0.44,
-mismatch 0.35.
+Mean quality score falls with fit: excellent 0.77, good 0.67, partial 0.60, poor 0.50,
+mismatch 0.32.
 
-Reading these: on the human set the judge finds both plain-English drafts the rules missed
-(the two vague-language disagreements left after `labels_v3`). It misses nothing the plan
-planted or the rules flagged, but it flags about half of the agreements with no planted
-flaw, so it is stricter than both. Only the human set says whether those extra flags are
-right, and it has 10 pairs. **The judge is not calibrated**: 10 human-reviewed pairs cannot
-calibrate it, and none of its figures is presented as a measured accuracy.
+Reading these: the judge catches every planted flaw and every implausible commitment the
+human reviewer found, and all but one of the five vague drafts (round 1, 3 of 4; round 2,
+1 of 1). Its weakness is implausible
+commitments: it flags too many, like the rules (round 2: 3 of 6 clean pairs flagged; two of
+them are the same pairs the rules over-flag). On vague language it is better than the rules
+at the case they cannot see, plain drafts whose terms are not measurable. **The judge is not
+calibrated**: 20 human-reviewed pairs cannot calibrate it, and none of its figures is
+presented as a measured accuracy.
 
-Latency: median 39.6 s per verdict in the evaluation (worst 90.4 s). One measured call used
-2,309 prompt tokens and 785 output tokens, generated at about 22 tokens per second on a
-laptop GPU sharing system memory. Through the API, the median was 36.3 s.
+Latency: median 4.3 s per verdict in the evaluation (worst 5.8 s); through the API, median
+4.0 s and worst 6.9 s. The first judge, Qwen3.5-122B-A10B on a laptop GPU sharing system
+memory, took 39.6 s per verdict and 36.3 s through the API; its results are kept in
+`judge_eval_summary.json` (iteration 4a in the log).
 
 ## What changed between runs
 
-Three iterations are logged in [ITERATION_LOG.md](ITERATION_LOG.md), each with the
+Five iterations are logged in [ITERATION_LOG.md](ITERATION_LOG.md), each with the
 metric before and after:
 
 1. **Labeler, guarantee phrases** (`labels_v1` -> `labels_v2`): ordinary standard-of-care
@@ -96,6 +104,15 @@ metric before and after:
 3. **Labeler, from the human spot check** (`labels_v2` -> `labels_v3`): "the Client's sole
    satisfaction" counts as an implausible commitment, and the parties' own names no longer
    count as repetition (46 false vague flags removed, none of them planted).
+4. **Judge, speed and prompt** (Qwen3.5-122B -> Qwen3.6-35B-A3B; `judge_v1` -> `judge_v2`):
+   the smaller model brought the API with judge from 36.3 s to 3.9 s but agreed with the
+   human on vague language less often (6 of 10 against 8 of 10). Turning its reasoning on
+   did not help and took 21 s (reverted). A sharper definition of vague language in the
+   prompt (`judge_v2`) brought it to 9 of 10 and cut false vague flags on unplanted pairs
+   from 17 to 6.
+5. **Independent spot check**: 10 new pairs on a new seed, rules and judge frozen. Rules
+   0.80 pair agreement; judge vague language 10 of 10 with `judge_v2` against 6 of 10 with
+   `judge_v1`.
 
 `run-001` is kept in `results/run-001/` as the before-picture of iteration 2 (labeled with
 `labels_v2`).
@@ -132,15 +149,21 @@ metric before and after:
    drafting in general.
 2. **Rules cannot see missing precision.** The two disagreements left after `labels_v3` are
    plain-English drafts whose operative terms are not measurable. No phrase list catches
-   that; the judge does catch both, but it also flags many drafts with no planted flaw.
-3. **The human check is small and LLM-assisted.** 10 pairs, labeled with an LLM as verifier,
-   and the 0.80 agreement was reached by fixing disagreements on those same pairs.
+   that; the judge with `judge_v2` catches one of the two.
+3. **The human check is small and LLM-assisted.** Two rounds of 10 pairs, labeled with an
+   LLM as verifier. Round 1's 0.80 was reached by fixing disagreements on those same pairs;
+   round 2's 0.80 is independent but sits exactly on the target, so one more disagreement
+   would have missed it. The rounds also disagree on one wording: "best efforts ... to the
+   Client's sole satisfaction" was judged an uninsurable commitment in round 1 (and became a
+   `labels_v3` rule), but not in round 2, where it is qualified by best efforts. Both round-2
+   disagreements are implausible-commitment flags the reviewer found too strict.
 4. **The generator follows instructions only partly.** With `agreement_v2`, licences are
    current at the start but 289 of 431 expire before completion, against the prompt. The
    model also repeatedly wrote a clause field as the literal key `"references: []"`.
-5. **The judge is too slow for the with-judge target.** 36 s median through the API against a
-   10 s target. A shorter verdict (fewer output tokens), a smaller judge or faster hardware
-   would be needed; none was tested.
+5. **The judge over-flags implausible commitments.** On round 2 it flagged 3 of 6 pairs the
+   reviewer judged clean, and 13 of 46 unplanted pairs in the 60-pair evaluation. Its
+   vague-language prompt was sharpened (`judge_v2`); its implausible-commitment definition
+   was not.
 6. **One generator model and low name diversity.** All drafts come from one model at one
    temperature; invented firm names repeat, and clause headings often copy the plan's names.
 
@@ -204,7 +227,7 @@ uv run pytest
 | 3. Label | `uv run mp2 label <run-id>` | `failure_labels_*.jsonl`, `failure_stats_*.json` |
 | 4. Charts | `uv run mp2 charts <run-id>` | `visualizations/*.png` |
 | 5. Correct | `uv run mp2 correct <run-id>` | `corrections_*.jsonl`, `correction_stats_*.json` |
-| Spot check | `uv run mp2 review <run-id>`, then `uv run mp2 review-summary <run-id>` | `spot_check_human.jsonl` |
+| Spot check | `uv run mp2 review <run-id> [--round N]`, then `uv run mp2 review-summary <run-id> [--round N]` | `spot_check_human.jsonl` (round 1), `spot_check_human_r<N>.jsonl` |
 | API | `MP2_RUN_DIR=runs/<run-id> uv run uvicorn mp2.api:app --port 8092` | OpenAPI docs at `/docs` |
 | Summary | `uv run mp2 summary <run-id>` | `pipeline_summary_*.json` |
 

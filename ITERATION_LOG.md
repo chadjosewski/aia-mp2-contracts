@@ -129,3 +129,28 @@ Limits of this entry:
   pairs on a new seed, excluding round 1 (`spot_check_sample_r2.json`). Both judge prompts
   were run on them before any human label exists (`judge_eval_r2_qwen36_v1.jsonl`,
   `judge_eval_r2_qwen36_v2.jsonl`); they are scored once the human labels are in.
+
+### Iteration 5: Independent spot check (round 2)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-10 |
+| Component | Evaluation only: no rule, prompt or model changed. Labeler frozen at labels_v3, judge at Qwen3.6-35B-A3B with judge_v2 (judge_v1 scored alongside) |
+| Change | A second spot check on 10 new `run-002` pairs: new seed, round-1 pairs excluded, 2 per fit level (`mp2 review run-002 --round 2`). Both judge prompts gave their verdicts before any human label existed. Labels LLM-assisted, as in round 1 |
+| Reason | Round 1's 0.80 was reached by tuning the rules on the same 10 pairs, and judge_v2 was written after reading them. Neither was an independent measure |
+| Before | Round 1 (tuned on): rules pair agreement 0.80; judge_v2 implausible 10/10, vague 9/10 |
+| After | Round 2 (independent): rules pair agreement **0.80** (8/10); per flag 1.00 except implausible_commitment 0.80. Judge vs human labels: judge_v2 implausible 7/10, vague 10/10; judge_v1 implausible 7/10, vague 6/10 |
+| Delta | The course's 80 % spot-check target holds on unseen pairs. judge_v2's vague-language gain holds too (+4 pairs over judge_v1); neither prompt changes implausible-commitment agreement |
+| Keep/Revert | Keep labels_v3 and judge_v2. Nothing was tuned on round 2 |
+
+Limits of this entry:
+
+- Both rule disagreements are implausible-commitment flags the reviewer judged too strict:
+  pr038-01 (three conventional clauses marked absolute: third-party rights, record
+  retention, confidentiality) and pr008-02 ("sole satisfaction" qualified by a best-efforts
+  obligation). The judge flags the same two pairs, plus pr017-01.
+- The pr008-02 reading differs from round 1, where "best efforts ... to the Client's sole
+  satisfaction" (pr007-02) was judged an uninsurable commitment and led to the labels_v3
+  phrase rule. The two rounds disagree on that wording; the rule is left as it is.
+- 10 pairs per round; with 0.80 exactly at the target, one more disagreement would have
+  missed it.

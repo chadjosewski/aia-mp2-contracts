@@ -2,9 +2,9 @@
   "run": "run-002",
   "review_without_judge": {
     "n": 30,
-    "p50_s": 0.002,
-    "p95_s": 0.005,
-    "max_s": 0.042,
+    "p50_s": 0.003,
+    "p95_s": 0.006,
+    "max_s": 0.044,
     "target_s": 2.0
   },
   "edge_cases": [
@@ -12,7 +12,7 @@
       "case": "full pair",
       "status": 200,
       "expected": 200,
-      "seconds": 0.002,
+      "seconds": 0.003,
       "json": true,
       "handled": true
     },
@@ -20,7 +20,7 @@
       "case": "empty clause list",
       "status": 200,
       "expected": 200,
-      "seconds": 0.001,
+      "seconds": 0.002,
       "json": true,
       "handled": true
     },
@@ -66,11 +66,11 @@
     }
   ],
   "review_with_judge": {
-    "n": 5,
-    "p50_s": 36.288,
-    "p95_s": 69.467,
-    "max_s": 72.943,
+    "n": 10,
+    "p50_s": 4.026999999999999,
+    "p95_s": 4.838,
+    "max_s": 6.898,
     "target_s": 10.0,
-    "verdicts_returned": 5
+    "verdicts_returned": 10
   }
 }

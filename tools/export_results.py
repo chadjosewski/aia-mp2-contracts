@@ -26,7 +26,15 @@ LATEST = ["validated_data", "invalid", "schema_failure_modes", "failure_labels",
 FIXED = ["run.json", "timing_generate.json", "plans_terms_sheets.jsonl",
          "plans_agreements.jsonl", "api_timing.json", "spot_check_sample.json",
          "spot_check_human.jsonl", "reused_terms_sheets.json", "judge_eval.jsonl",
-         "judge_eval_summary.json"]
+         "judge_eval_summary.json",
+         # iteration 4: judge model and prompt; iteration 5: spot-check round 2
+         "api_timing_qwen122b.json", "api_timing_qwen36_v1.json",
+         "judge_eval_qwen36.jsonl", "judge_eval_qwen36_summary.json",
+         "judge_eval_qwen36_think.jsonl",
+         "judge_eval_qwen36_v2.jsonl", "judge_eval_qwen36_v2_summary.json",
+         "spot_check_sample_r2.json", "spot_check_human_r2.jsonl",
+         "judge_eval_r2_qwen36_v1.jsonl", "judge_eval_r2_qwen36_v1_summary.json",
+         "judge_eval_r2_qwen36_v2.jsonl", "judge_eval_r2_qwen36_v2_summary.json"]
 GENERATED = {"terms_sheets.jsonl": "terms_sheets", "agreements.jsonl": "agreements",
              "pairs.jsonl": "pairs"}
 BUILTIN = [r"[A-Za-z]:\\\\", r"[A-Za-z]:/", r"127\.0\.0\.1", r"localhost", r"/Users/",

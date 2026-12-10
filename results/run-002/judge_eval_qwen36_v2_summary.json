@@ -1,0 +1,74 @@
+{
+  "run": "run-002",
+  "judge_model": "qwen3.6-35b-a3b",
+  "prompt": "judge_v2",
+  "spot_check_round": 1,
+  "pairs": 60,
+  "verdicts": 60,
+  "failed": 0,
+  "latency_seconds": {
+    "median": 4.265499999999999,
+    "max": 5.75
+  },
+  "vs_human_spot_check": {
+    "implausible_commitment": {
+      "n": 10,
+      "agreement": 1.0,
+      "positives": 6,
+      "hit_rate_on_positives": 1.0,
+      "negatives": 4,
+      "hit_rate_on_negatives": 1.0
+    },
+    "vague_language": {
+      "n": 10,
+      "agreement": 0.9,
+      "positives": 4,
+      "hit_rate_on_positives": 0.75,
+      "negatives": 6,
+      "hit_rate_on_negatives": 1.0
+    }
+  },
+  "vs_planted_flaws": {
+    "implausible_commitment": {
+      "n": 60,
+      "agreement": 0.783,
+      "positives": 14,
+      "hit_rate_on_positives": 1.0,
+      "negatives": 46,
+      "hit_rate_on_negatives": 0.717
+    },
+    "vague_language": {
+      "n": 60,
+      "agreement": 0.9,
+      "positives": 8,
+      "hit_rate_on_positives": 1.0,
+      "negatives": 52,
+      "hit_rate_on_negatives": 0.885
+    }
+  },
+  "vs_rule_labels": {
+    "implausible_commitment": {
+      "n": 60,
+      "agreement": 0.867,
+      "positives": 21,
+      "hit_rate_on_positives": 0.952,
+      "negatives": 39,
+      "hit_rate_on_negatives": 0.821
+    },
+    "vague_language": {
+      "n": 60,
+      "agreement": 0.9,
+      "positives": 8,
+      "hit_rate_on_positives": 1.0,
+      "negatives": 52,
+      "hit_rate_on_negatives": 0.885
+    }
+  },
+  "mean_quality_score_by_fit": {
+    "excellent": 0.773,
+    "good": 0.673,
+    "partial": 0.6,
+    "poor": 0.5,
+    "mismatch": 0.32
+  }
+}
