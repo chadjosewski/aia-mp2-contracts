@@ -25,7 +25,8 @@ LATEST = ["validated_data", "invalid", "schema_failure_modes", "failure_labels",
           "failure_stats", "corrections", "correction_stats", "pipeline_summary"]
 FIXED = ["run.json", "timing_generate.json", "plans_terms_sheets.jsonl",
          "plans_agreements.jsonl", "api_timing.json", "spot_check_sample.json",
-         "spot_check_human.jsonl", "reused_terms_sheets.json"]
+         "spot_check_human.jsonl", "reused_terms_sheets.json", "judge_eval.jsonl",
+         "judge_eval_summary.json"]
 GENERATED = {"terms_sheets.jsonl": "terms_sheets", "agreements.jsonl": "agreements",
              "pairs.jsonl": "pairs"}
 BUILTIN = [r"[A-Za-z]:\\\\", r"[A-Za-z]:/", r"127\.0\.0\.1", r"localhost", r"/Users/",

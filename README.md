@@ -2,9 +2,9 @@
 
 **Status (2026-12-09):** the pipeline runs end to end: generation, validation, failure
 labels, correction loop, charts, review API and pipeline summary. Two full runs are
-reported below; `run-002` is the run the project reports. The optional LLM judge is built
-and wired into the API but **has not been evaluated yet**: the local model chosen for it was
-not available when this was written, so no judge figure appears here.
+reported below; `run-002` is the run the project reports. The optional LLM judge
+(Qwen3.5-122B-A10B, local) is evaluated on 60 pairs; it is slow on local hardware and misses
+the 10 s target with the judge on.
 
 This is Mini Project 2 of the newline AI Accelerator, adapted from the course's resume
 coach to engineering contracts. The pipeline generates synthetic professional-services
@@ -29,8 +29,8 @@ Generator: Gemma 4 26B A4B (Q4_0, local, thinking off), prompts `terms_sheet_v1`
 | Agreements inside their planned fit band | 360 of 365 | |
 | Correction loop | 12 of 12 invalid agreements corrected, all on the first attempt; all 12 audited as genuine repairs | above 50 % within 3 attempts |
 | Human spot check, 10 pairs | 0.50 pair agreement with `labels_v2`; 0.80 with `labels_v3`, after fixing the disagreements found on the same pairs (not an independent measure) | 80 % |
-| `POST /review-contract`, rules only | median 3 ms, worst 68 ms over 30 requests | under 2 s |
-| `POST /review-contract`, with judge | not measured yet | under 10 s |
+| `POST /review-contract`, rules only | median 2 ms, worst 42 ms over 30 requests | under 2 s |
+| `POST /review-contract`, with judge | median 36.3 s, worst 72.9 s over 5 requests; **target missed** | under 10 s |
 | API edge cases | 7 of 7 handled (empty clause list 200; missing field, malformed JSON and wrong body 422 with JSON detail) | |
 
 Failure rates by planned fit level (share of pairs flagged):
@@ -46,6 +46,40 @@ Failure rates by planned fit level (share of pairs flagged):
 | Any failure | 0.12 | 0.41 | 0.76 | 1.00 | 1.00 |
 
 The six charts are in `results/run-002/visualizations/`.
+
+## The LLM judge
+
+The judge (`prompts/judge_v1.md`, Qwen3.5-122B-A10B Q4_K_M, temperature 0, thinking off) is
+a different model family from the generator (Gemma 4), so its agreement with the generated
+data is not the generator agreeing with itself. It returns the course's judge schema,
+adapted: implausible commitments, vague language, a 0-1 quality score, a fit assessment,
+recommendations and red flags. It is optional per request (`"use_judge": true`).
+
+`tools/judge_eval.py` ran it on the 10 human spot-check pairs and 50 other seeded pairs
+(`results/run-002/judge_eval_summary.json`): 60 verdicts, none failed.
+
+| Compared with | Flag | Agreement | Hit rate on positives | Hit rate on negatives |
+| --- | --- | --- | --- | --- |
+| Human spot check (10 pairs) | Implausible commitment | 1.00 | 6 of 6 | 4 of 4 |
+| Human spot check (10 pairs) | Vague language | 0.80 | 4 of 4 | 4 of 6 |
+| Planted flaws (60 pairs) | Implausible commitment | 0.63 | 14 of 14 | 24 of 46 |
+| Planted flaws (60 pairs) | Vague language | 0.57 | 8 of 8 | 26 of 52 |
+| Rule labels, `labels_v3` (60 pairs) | Implausible commitment | 0.75 | 21 of 21 | 24 of 39 |
+| Rule labels, `labels_v3` (60 pairs) | Vague language | 0.57 | 8 of 8 | 26 of 52 |
+
+Mean quality score falls with fit: excellent 0.81, good 0.65, partial 0.58, poor 0.44,
+mismatch 0.35.
+
+Reading these: on the human set the judge finds both plain-English drafts the rules missed
+(the two vague-language disagreements left after `labels_v3`). It misses nothing the plan
+planted or the rules flagged, but it flags about half of the agreements with no planted
+flaw, so it is stricter than both. Only the human set says whether those extra flags are
+right, and it has 10 pairs. **The judge is not calibrated**: 10 human-reviewed pairs cannot
+calibrate it, and none of its figures is presented as a measured accuracy.
+
+Latency: median 39.6 s per verdict in the evaluation (worst 90.4 s). One measured call used
+2,309 prompt tokens and 785 output tokens, generated at about 22 tokens per second on a
+laptop GPU sharing system memory. Through the API, the median was 36.3 s.
 
 ## What changed between runs
 
@@ -98,13 +132,16 @@ metric before and after:
    drafting in general.
 2. **Rules cannot see missing precision.** The two disagreements left after `labels_v3` are
    plain-English drafts whose operative terms are not measurable. No phrase list catches
-   that; it is what the judge is for, and the judge is not evaluated yet.
+   that; the judge does catch both, but it also flags many drafts with no planted flaw.
 3. **The human check is small and LLM-assisted.** 10 pairs, labeled with an LLM as verifier,
    and the 0.80 agreement was reached by fixing disagreements on those same pairs.
 4. **The generator follows instructions only partly.** With `agreement_v2`, licences are
    current at the start but 289 of 431 expire before completion, against the prompt. The
    model also repeatedly wrote a clause field as the literal key `"references: []"`.
-5. **One generator model and low name diversity.** All drafts come from one model at one
+5. **The judge is too slow for the with-judge target.** 36 s median through the API against a
+   10 s target. A shorter verdict (fewer output tokens), a smaller judge or faster hardware
+   would be needed; none was tested.
+6. **One generator model and low name diversity.** All drafts come from one model at one
    temperature; invented firm names repeat, and clause headings often copy the plan's names.
 
 ## The mapping
