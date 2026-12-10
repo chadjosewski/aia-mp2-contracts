@@ -54,12 +54,15 @@ def _cmd_label(args: argparse.Namespace) -> int:
 def _cmd_charts(args: argparse.Namespace) -> int:
     from mp2.charts import make_charts
     from mp2.label_stage import flags_frame, latest
+    from mp2.labels import load_thresholds
     from mp2.runs import read_json, read_jsonl
 
     run_dir = Path(args.runs_dir) / args.run_id
     df = flags_frame(read_jsonl(latest(run_dir, "failure_labels")))
     schema = read_json(latest(run_dir, "schema_failure_modes"))
-    for path in make_charts(df, schema, run_dir / "visualizations"):
+    # annotate with the thresholds the labels were made with
+    thresholds = load_thresholds(Path(read_json(latest(run_dir, "failure_stats"))["thresholds"]))
+    for path in make_charts(df, schema, run_dir / "visualizations", thresholds):
         print(path)
     return 0
 

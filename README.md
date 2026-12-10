@@ -23,10 +23,10 @@ Generator: Gemma 4 26B A4B (Q4_0, local, thinking off), prompts `terms_sheet_v1`
 
 | Measure | Result | Course target |
 | --- | --- | --- |
-| Terms sheets / agreements / pairs | 50 / 377 / 377 (365 labeled; 12 pairs whose agreement failed validation are not labeled) | 50+ / 250+ pairs |
+| Terms sheets / agreements / pairs | 50 / 377 / 377, all 377 labeled (12 of them after the correction loop repaired their agreement) | 50+ / 250+ pairs |
 | Fit levels and drafting styles | each between 19 % and 21 % of pairs | at least 15 % each |
-| Schema validation | 97.2 % (terms sheets 100 %, agreements 96.8 %) | above 90 % |
-| Agreements inside their planned fit band | 360 of 365 | |
+| Schema validation | 97.2 % (terms sheets 100 %, agreements 96.8 %); the 22 errors are 18 format violations and 4 logical inconsistencies | above 90 % |
+| Agreements inside their planned fit band | 372 of 377 | |
 | Correction loop | 12 of 12 invalid agreements corrected, all on the first attempt; all 12 audited as genuine repairs | above 50 % within 3 attempts |
 | Human spot check, round 1 (10 pairs) | 0.50 pair agreement with `labels_v2`; 0.80 with `labels_v3`, after fixing the disagreements found on the same pairs (not an independent measure) | 80 % |
 | Human spot check, round 2 (10 new pairs) | **0.80** pair agreement with `labels_v3` frozen: an independent measure | 80 % |
@@ -39,14 +39,22 @@ Failure rates by planned fit level (share of pairs flagged):
 | Flag | excellent | good | partial | poor | mismatch |
 | --- | --- | --- | --- | --- | --- |
 | Low clause overlap | 0.00 | 0.00 | 0.00 | 1.00 | 1.00 |
-| Insurance shortfall | 0.00 | 0.00 | 0.00 | 0.25 | 0.52 |
-| Risk mismatch | 0.00 | 0.00 | 0.07 | 0.50 | 1.00 |
-| Missing core clauses | 0.00 | 0.18 | 0.51 | 1.00 | 1.00 |
-| Implausible commitment | 0.11 | 0.26 | 0.36 | 0.50 | 0.52 |
-| Vague language | 0.04 | 0.08 | 0.22 | 0.24 | 0.23 |
+| Insurance shortfall | 0.00 | 0.00 | 0.00 | 0.24 | 0.52 |
+| Risk mismatch | 0.00 | 0.00 | 0.07 | 0.49 | 1.00 |
+| Missing core clauses | 0.00 | 0.18 | 0.52 | 1.00 | 1.00 |
+| Implausible commitment | 0.11 | 0.25 | 0.37 | 0.51 | 0.52 |
+| Vague language | 0.04 | 0.08 | 0.23 | 0.23 | 0.23 |
 | Any failure | 0.12 | 0.41 | 0.76 | 1.00 | 1.00 |
 
-The six charts are in `results/run-002/visualizations/`.
+The six charts are in `results/run-002/visualizations/`. Each names the rule that fires
+every flag, the fit chart names each level's planned overlap band, the correlation matrix
+outlines pairs with |r| of 0.5 or more, and the validation heatmap names the 90 % target.
+
+**Stack.** Python 3.12, Pydantic, Instructor, Pandas, Matplotlib and Seaborn, FastAPI, as
+the course prescribes. The one difference is the model provider: instead of Groq, OpenAI or
+OpenRouter, every model runs locally (Gemma 4 for generation and correction, Qwen3.6 for
+the judge) behind an OpenAI-compatible server, called through the same OpenAI client and
+Instructor. A hosted provider works by changing the endpoint and model in `config.toml`.
 
 ## The LLM judge
 
@@ -91,7 +99,7 @@ memory, took 39.6 s per verdict and 36.3 s through the API; its results are kept
 
 ## What changed between runs
 
-Five iterations are logged in [ITERATION_LOG.md](ITERATION_LOG.md), each with the
+Six iterations are logged in [ITERATION_LOG.md](ITERATION_LOG.md), each with the
 metric before and after:
 
 1. **Labeler, guarantee phrases** (`labels_v1` -> `labels_v2`): ordinary standard-of-care
@@ -113,6 +121,9 @@ metric before and after:
 5. **Independent spot check**: 10 new pairs on a new seed, rules and judge frozen. Rules
    0.80 pair agreement; judge vague language 10 of 10 with `judge_v2` against 6 of 10 with
    `judge_v1`.
+6. **Final review against the course checklist**: the 12 pairs whose agreements the
+   correction loop repaired are labeled (377 of 377), every chart names its thresholds and
+   targets, and the README states exactly which implausible-commitment checks exist.
 
 `run-001` is kept in `results/run-001/` as the before-picture of iteration 2 (labeled with
 `labels_v2`).
@@ -127,8 +138,9 @@ metric before and after:
   at the lowest (0) and highest (3-4) risk levels fail far more often (any failure 0.87 and
   0.81-0.94) than those at levels 1-2 (0.41-0.58), because the mismatches sit two or three
   levels from the owner's, which pushes them to the ends of the scale. And drafting style
-  matters little: any-failure rates run from 0.61 (international style) to 0.73 (short-form
-  letter). Niche projects fail slightly less often than standard ones (0.61 against 0.66).
+  matters little: any-failure rates run from 0.61 (design-build subconsultant) to 0.72
+  (short-form letter). Niche projects fail slightly less often than standard ones (0.61
+  against 0.67).
 - **Does the correction loop improve data or mask errors?** Mostly it improves it, but not
   always. `tools/audit_corrections.py` checks that a correction changed only the fields in
   error and filled nothing with placeholders. `run-002`: 12 of 12 genuine. `run-001`: 7 of 8
@@ -166,11 +178,19 @@ metric before and after:
    was not.
 6. **One generator model and low name diversity.** All drafts come from one model at one
    temperature; invented firm names repeat, and clause headings often copy the plan's names.
+7. **No counterpart to entry-level overclaiming.** The course's hallucination check covers
+   entry-level overclaiming, excessive expert ratings and impossible timelines. The rules
+   here cover the last two (absolute obligations, impossible licence dates). A small firm
+   or a low-risk job carrying many absolute promises is not checked as such. Adding it
+   would change the rules after the independent spot check, so it is left out and stated
+   here. Cited standards that do not exist are not checked either; a milestone outside the
+   performance period is caught by schema validation, not by the labeler.
 
 ## The mapping
 
 Only the topic changes. The stack, the metrics, the thresholds, the charts and the
-evaluation steps are the course's.
+evaluation steps are the course's; the one exception is the model provider, which is local
+(see **Stack** under the results).
 
 | Course (resume coach) | This project (contract review) |
 | --- | --- |
@@ -183,7 +203,7 @@ evaluation steps are the course's.
 | Experience mismatch | Insurance shortfall: the agreement's professional liability limit below half the required minimum |
 | Seniority mismatch (five levels) | Risk-allocation mismatch on a five-level scale, from minimal to severe; more than one level apart is a flag |
 | Missing core skills (top three) | Missing any of the first three required clauses |
-| Hallucinated skills | Implausible commitments: many absolute obligations, guarantees a design professional cannot insure, cited standards that do not exist, milestones outside the performance period |
+| Hallucinated skills | Implausible commitments: many absolute obligations (3 or more, or 40 % of clauses; the course's excessive expert ratings), guarantees a design professional cannot insure, and impossible licence dates (the course's impossible timelines). No rule stands in for entry-level overclaiming (limit 7) |
 | Awkward language | Vague drafting and boilerplate density: undefined efforts standards, open-ended satisfaction tests, repeated legalese |
 | Five writing templates | Five drafting styles: public-agency form, short-form letter agreement, design-build subconsultant agreement, master services agreement with task order, international style |
 | Niche role flag | Niche project flag (for example nuclear, offshore, rail signalling) |
@@ -224,7 +244,7 @@ uv run pytest
 | --- | --- | --- |
 | 1. Generate | `uv run mp2 generate <run-id> [--agreement-prompt prompts/agreement_v2.md]` | `terms_sheets.jsonl`, `agreements.jsonl`, `pairs.jsonl`, plans, `run.json` |
 | 2. Validate | `uv run mp2 validate <run-id>` | `validated_data_*.json`, `invalid_*.jsonl`, `schema_failure_modes_*.json` |
-| 3. Label | `uv run mp2 label <run-id>` | `failure_labels_*.jsonl`, `failure_stats_*.json` |
+| 3. Label | `uv run mp2 label <run-id>` (run it again after step 5 to label the repaired records too) | `failure_labels_*.jsonl`, `failure_stats_*.json` |
 | 4. Charts | `uv run mp2 charts <run-id>` | `visualizations/*.png` |
 | 5. Correct | `uv run mp2 correct <run-id>` | `corrections_*.jsonl`, `correction_stats_*.json` |
 | Spot check | `uv run mp2 review <run-id> [--round N]`, then `uv run mp2 review-summary <run-id> [--round N]` | `spot_check_human.jsonl` (round 1), `spot_check_human_r<N>.jsonl` |

@@ -1,4 +1,5 @@
-"""Stage 3 over a run: label every pair whose two records validated, then summarise.
+"""Stage 3 over a run: label every pair whose two records validated (or were repaired by
+the correction loop, stage 5), then summarise.
 
 Writes failure_labels_{stamp}.jsonl (one record per pair, with evidence) and
 failure_stats_{stamp}.json (rates overall, by fit level, drafting style, niche flag and
@@ -63,7 +64,20 @@ def stats(df: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def label_run(run_dir: Path, thresholds: Path = Path("config/labels_v3.toml")) -> dict[str, Any]:
+def corrected_records(run_dir: Path) -> dict[str, list[dict[str, Any]]]:
+    """Records the correction loop repaired (latest corrections_*.jsonl), by kind."""
+    found = sorted(run_dir.glob("corrections_*.jsonl"))
+    out: dict[str, list[dict[str, Any]]] = {"terms_sheet": [], "agreement": []}
+    if found:
+        for r in read_jsonl(found[-1]):
+            if r.get("corrected") and r.get("kind") in out:
+                out[r["kind"]].append(r["record"])
+    return out
+
+
+def label_run(run_dir: Path, thresholds: Path = Path("config/labels_v3.toml"),
+              include_corrected: bool = True) -> dict[str, Any]:
+    """Label every pair whose records validated, or were repaired by the correction loop."""
     started = time.perf_counter()
     cfg = load_thresholds(thresholds)
     validated = read_json(latest(run_dir, "validated_data"))
@@ -71,6 +85,16 @@ def label_run(run_dir: Path, thresholds: Path = Path("config/labels_v3.toml")) -
               for r in validated["terms_sheet"]}
     agreements = {r["metadata"]["trace_id"]: Agreement.model_validate(r)
                   for r in validated["agreement"]}
+    corrected_ids: set[str] = set()
+    if include_corrected:
+        repaired = corrected_records(run_dir)
+        for r in repaired["terms_sheet"]:
+            sheets.setdefault(r["metadata"]["trace_id"], TermsSheet.model_validate(r))
+        for r in repaired["agreement"]:
+            tid = r["metadata"]["trace_id"]
+            if tid not in agreements:
+                agreements[tid] = Agreement.model_validate(r)
+                corrected_ids.add(tid)
     labels: list[PairLabels] = []
     skipped = 0
     for pair in read_jsonl(run_dir / "pairs.jsonl"):
@@ -82,10 +106,14 @@ def label_run(run_dir: Path, thresholds: Path = Path("config/labels_v3.toml")) -
         labels.append(label_pair(s, a, pair, cfg))
 
     stamp = utc_stamp()
-    records = [asdict(lab) | {"any_failure": lab.any_failure} for lab in labels]
+    records = [asdict(lab) | {"any_failure": lab.any_failure,
+                              "agreement_corrected": lab.agreement_trace_id in corrected_ids}
+               for lab in labels]
     write_jsonl(run_dir / f"failure_labels_{stamp}.jsonl", records)
     report = stats(flags_frame(records)) if labels else {"pairs": 0}
     report |= {"run_id": run_dir.name, "stamp": stamp, "skipped_invalid_pairs": skipped,
+               "pairs_with_corrected_agreement": len(corrected_ids & {
+                   lab.agreement_trace_id for lab in labels}),
                "thresholds": str(thresholds).replace("\\", "/"),
                "seconds": round(time.perf_counter() - started, 3)}
     write_json(run_dir / f"failure_stats_{stamp}.json", report)

@@ -1,6 +1,6 @@
 {
   "run_id": "run-002",
-  "stamp": "20261210T201023Z",
+  "stamp": "20261210T204023Z",
   "generator_model": "gemma-4-26b-a4b-it-q4_0",
   "prompts": {
     "prompts/terms_sheet_v1.md": "60117a5a03a79657379116ea094a8318a947ee046984ab6a7919f4cd8a0fe12c",
@@ -12,7 +12,7 @@
     "terms_sheets": 50,
     "agreements": 377,
     "pairs": 377,
-    "pairs_labeled": 365
+    "pairs_labeled": 377
   },
   "validation": {
     "rate": 0.9718969555035128,
@@ -29,20 +29,20 @@
   "failure_distribution": {
     "thresholds": "config/labels_v3.toml",
     "rates_overall": {
-      "low_overlap": 0.3918,
-      "insurance_shortfall": 0.1507,
-      "risk_mismatch": 0.3068,
-      "missing_core_clauses": 0.5315,
-      "implausible_commitment": 0.3479,
-      "vague_language": 0.1589,
-      "any_failure": 0.6521
+      "low_overlap": 0.3979,
+      "insurance_shortfall": 0.1512,
+      "risk_mismatch": 0.3103,
+      "missing_core_clauses": 0.5385,
+      "implausible_commitment": 0.3501,
+      "vague_language": 0.1592,
+      "any_failure": 0.6552
     },
     "mean_overlap_by_fit": {
-      "excellent": 0.9249,
-      "good": 0.7061,
-      "mismatch": 0.101,
-      "partial": 0.4965,
-      "poor": 0.2846
+      "excellent": 0.9258,
+      "good": 0.7047,
+      "mismatch": 0.1012,
+      "partial": 0.4973,
+      "poor": 0.2863
     }
   },
   "correction": {
@@ -99,7 +99,7 @@
     "generate_terms_sheets": 0.0,
     "generate_agreements": 2985.6,
     "validate": 0.067,
-    "label": 0.553,
+    "label": 0.464,
     "correct": 99.6
   }
 }

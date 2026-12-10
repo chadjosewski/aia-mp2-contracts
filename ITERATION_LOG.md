@@ -154,3 +154,19 @@ Limits of this entry:
   phrase rule. The two rounds disagree on that wording; the rule is left as it is.
 - 10 pairs per round; with 0.80 exactly at the target, one more disagreement would have
   missed it.
+
+### Iteration 6: Final review against the course checklist
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-10 |
+| Component | Labeler stage (`label_stage.py`), charts (`charts.py`), README. No threshold, prompt or model changed |
+| Change | (a) Stage 3 also labels pairs whose agreement the correction loop repaired, and marks them `agreement_corrected`. (b) Every chart names the thresholds behind it: the rule that fires each flag, each fit level's planned overlap band, the overall implausible rate, correlations of 0.5 or more outlined, and the validation target with "met" or "missed". (c) The README states what the implausible-commitment rules cover and that the model provider is local |
+| Reason | A final check against the course's "Final Success Criteria" found three gaps: 12 of 377 pairs had no labels ("all 6 metrics for every pair"), the charts had no threshold or target annotations, and the mapping claimed checks the rules do not make (nonexistent standards; milestones outside the period, which schema validation catches) and named no counterpart to entry-level overclaiming |
+| Before | 365 of 377 pairs labeled; inside the planned fit band 360 of 365; implausible 0.348, any failure 0.652; charts without thresholds |
+| After | 377 of 377 labeled (12 with a repaired agreement, 9 of them flagged); the 365 earlier labels unchanged; inside the band 372 of 377; implausible 0.350, any failure 0.655; all six charts annotated |
+| Delta | +12 labeled pairs; overall rates move by at most 0.004 |
+| Keep/Revert | Keep. Entry-level overclaiming is recorded as a limit rather than added as a rule, because a new rule would change the labels after the independent spot check (README, limit 7) |
+
+The spot-check samples and judge evaluations were drawn from the 365 labels; their pairs and
+labels are unchanged by this entry.
