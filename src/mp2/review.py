@@ -35,12 +35,34 @@ FLAG_QUESTIONS = {
 }
 
 
-def select_sample(labels: list[dict[str, Any]], seed: int = 20261209) -> list[str]:
+BASE_SEED = 20261209
+
+
+def round_files(round_no: int = 1) -> tuple[str, str]:
+    """(sample file, human file) for a spot-check round. Round 1 keeps the original names."""
+    if round_no == 1:
+        return SAMPLE_FILE, SPOT_FILE
+    return (f"spot_check_sample_r{round_no}.json", f"spot_check_human_r{round_no}.jsonl")
+
+
+def earlier_pairs(run_dir: Path, round_no: int) -> set[str]:
+    """Pair ids sampled in rounds before this one, so a new round is independent of them."""
+    seen: set[str] = set()
+    for r in range(1, round_no):
+        path = run_dir / round_files(r)[0]
+        if path.exists():
+            seen.update(read_json(path)["pair_ids"])
+    return seen
+
+
+def select_sample(labels: list[dict[str, Any]], seed: int = BASE_SEED,
+                  exclude: set[str] | frozenset[str] = frozenset()) -> list[str]:
     """2 pairs per fit level: one with an implausible or vague flag if any, one at random."""
     rng = random.Random(f"spot:{seed}")
     chosen: list[str] = []
     for fit in FIT_ORDER:
-        pool = [lab for lab in labels if lab["fit_level"] == fit]
+        pool = [lab for lab in labels
+                if lab["fit_level"] == fit and lab["pair_id"] not in exclude]
         if not pool:
             continue
         rng.shuffle(pool)
@@ -109,21 +131,20 @@ def render_flag(flag: str, label: dict[str, Any]) -> str:
 
 def run_review(
     run_dir: Path, ask: Callable[[str], str] = input, say: Callable[[str], None] = print,
-    llm_assisted: bool | None = None,
+    llm_assisted: bool | None = None, round_no: int = 1,
 ) -> Path:
     labels = {lab["pair_id"]: lab for lab in read_jsonl(latest(run_dir, "failure_labels"))}
     validated = read_json(latest(run_dir, "validated_data"))
     sheets = {r["metadata"]["trace_id"]: r for r in validated["terms_sheet"]}
     agreements = {r["metadata"]["trace_id"]: r for r in validated["agreement"]}
 
-    sample_path = run_dir / SAMPLE_FILE
+    sample_name, human_name = round_files(round_no)
+    sample_path = run_dir / sample_name
     if sample_path.exists():
         sample = read_json(sample_path)["pair_ids"]
     else:
-        sample = select_sample(list(labels.values()))
-        write_json(sample_path, {"pair_ids": sample, "created": utc_stamp(),
-                                 "labels_file": latest(run_dir, "failure_labels").name})
-    out = run_dir / SPOT_FILE
+        sample = prepare_sample(run_dir, round_no)
+    out = run_dir / human_name
     done = {r["pair_id"] for r in read_jsonl(out)}
     if llm_assisted is None:
         llm_assisted = ask("Are these labels made with an LLM as verifier? [y/n] ").strip()\
@@ -155,12 +176,26 @@ def run_review(
             "pair_agrees": all(answers.values()), "notes": notes,
             "llm_assisted": llm_assisted, "labeled_at": utc_stamp(),
         })
-    say(f"\nAll {len(sample)} pairs reviewed. Summary: uv run mp2 review-summary {run_dir.name}")
+    suffix = f" --round {round_no}" if round_no != 1 else ""
+    say(f"\nAll {len(sample)} pairs reviewed. Summary: "
+        f"uv run mp2 review-summary {run_dir.name}{suffix}")
     return out
 
 
-def summarise(run_dir: Path) -> dict[str, Any]:
-    rows = read_jsonl(run_dir / SPOT_FILE)
+def prepare_sample(run_dir: Path, round_no: int = 1) -> list[str]:
+    """Draw and save a round's sample (new seed per round, earlier rounds' pairs excluded)."""
+    labels_file = latest(run_dir, "failure_labels")
+    labels = read_jsonl(labels_file)
+    sample = select_sample(labels, seed=BASE_SEED + round_no - 1,
+                           exclude=earlier_pairs(run_dir, round_no))
+    write_json(run_dir / round_files(round_no)[0],
+               {"pair_ids": sample, "created": utc_stamp(), "round": round_no,
+                "labels_file": labels_file.name})
+    return sample
+
+
+def summarise(run_dir: Path, round_no: int = 1) -> dict[str, Any]:
+    rows = read_jsonl(run_dir / round_files(round_no)[1])
     per_flag = {f: round(sum(r["reviewer_agrees"][f] for r in rows) / len(rows), 3)
                 for f in FLAGS} if rows else {}
     return {

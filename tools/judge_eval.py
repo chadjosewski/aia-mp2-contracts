@@ -28,7 +28,7 @@ from typing import Any
 from mp2.config import load_config
 from mp2.judge import Judge
 from mp2.label_stage import latest
-from mp2.review import SAMPLE_FILE
+from mp2.review import round_files
 from mp2.runs import append_jsonl, read_json, read_jsonl, write_json
 from mp2.schemas import Agreement, TermsSheet
 
@@ -38,8 +38,8 @@ PLAN_MAP = {"implausible_commitment": "implausible_commitment",
             "vague_language": "vague_drafting"}
 
 
-def _truth(run: Path) -> dict[str, dict[str, bool]]:
-    rows = read_jsonl(run / "spot_check_human.jsonl")
+def _truth(run: Path, human_file: str) -> dict[str, dict[str, bool]]:
+    rows = read_jsonl(run / human_file)
     return {r["pair_id"]: {f: r["system_flags"][f] if r["reviewer_agrees"][f]
                            else not r["system_flags"][f] for f in FLAG_MAP} for r in rows}
 
@@ -64,8 +64,11 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=50)
     ap.add_argument("--tag", default="",
                     help="suffix for output files, e.g. _qwen36 (keeps earlier judges' results)")
-    ap.add_argument("--prompt", default=None, help="judge prompt file (default judge_v1)")
+    ap.add_argument("--prompt", default=None, help="judge prompt file (default judge_v2)")
+    ap.add_argument("--round", type=int, default=1,
+                    help="spot-check round whose pairs and human labels are used")
     args = ap.parse_args()
+    sample_file, human_file = round_files(args.round)
     run = Path(args.run_dir)
     config = load_config(Path(args.config))
     if config.judge is None:
@@ -78,14 +81,14 @@ def main() -> None:
     plans = {(p["terms_sheet_index"], p["index"]): p
              for p in read_jsonl(run / "plans_agreements.jsonl")}
 
-    spot = read_json(run / SAMPLE_FILE)["pair_ids"]
+    spot = read_json(run / sample_file)["pair_ids"]
     others = sorted(set(labels) - set(spot))
     sample = spot + random.Random("judge-eval").sample(others, args.n)
 
     out = run / f"judge_eval{args.tag}.jsonl"
     done = {r["pair_id"] for r in read_jsonl(out)}
-    prompt_name = Path(args.prompt).stem if args.prompt else "judge_v1"
     judge = Judge(config.judge, prompt=Path(args.prompt)) if args.prompt else Judge(config.judge)
+    prompt_name = judge.prompt_name
     for i, pid in enumerate(sample, 1):
         if pid in done:
             continue
@@ -103,9 +106,10 @@ def main() -> None:
 
     rows = [r for r in read_jsonl(out) if r["pair_id"] in set(sample)]
     ok = [r for r in rows if r["verdict"]]
-    truth = _truth(run)
+    truth = _truth(run, human_file)
     summary: dict[str, Any] = {
         "run": run.name, "judge_model": config.judge.model, "prompt": prompt_name,
+        "spot_check_round": args.round,
         "pairs": len(rows), "verdicts": len(ok), "failed": len(rows) - len(ok),
         "latency_seconds": {
             "median": statistics.median(r["latency_seconds"] for r in rows),

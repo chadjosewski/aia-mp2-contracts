@@ -41,3 +41,19 @@ def test_review_saves_and_resumes(tmp_path, terms_sheet_raw, agreement_raw) -> N
     summary = summarise(run_dir)
     assert summary["pairs_reviewed"] == len(rows)
     assert summary["pair_agreement"] == round((len(rows) - 1) / len(rows), 3)
+
+
+def test_round_two_excludes_round_one(tmp_path, terms_sheet_raw, agreement_raw) -> None:
+    from mp2.review import SAMPLE_FILE, prepare_sample, round_files
+
+    run_dir = _labeled_run(tmp_path, terms_sheet_raw, agreement_raw)
+    assert round_files(1) == (SAMPLE_FILE, SPOT_FILE)
+    first = prepare_sample(run_dir, 1)
+    second = prepare_sample(run_dir, 2)
+    assert first and not set(first) & set(second)
+    assert (run_dir / round_files(2)[0]).exists()
+    # round 2 answers land in their own file; round 1's file is untouched
+    run_review(run_dir, ask=lambda _: "a", say=lambda _: None, llm_assisted=True, round_no=2)
+    assert not (run_dir / SPOT_FILE).exists()
+    assert len(read_jsonl(run_dir / round_files(2)[1])) == len(second)
+    assert summarise(run_dir, round_no=2)["pair_agreement"] == (1.0 if second else None)

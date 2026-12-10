@@ -82,14 +82,14 @@ def _cmd_correct(args: argparse.Namespace) -> int:
 def _cmd_review(args: argparse.Namespace) -> int:
     from mp2.review import run_review
 
-    print(run_review(Path(args.runs_dir) / args.run_id))
+    print(run_review(Path(args.runs_dir) / args.run_id, round_no=args.round))
     return 0
 
 
 def _cmd_review_summary(args: argparse.Namespace) -> int:
     from mp2.review import summarise
 
-    print(json.dumps(summarise(Path(args.runs_dir) / args.run_id), indent=2))
+    print(json.dumps(summarise(Path(args.runs_dir) / args.run_id, round_no=args.round), indent=2))
     return 0
 
 
@@ -141,11 +141,14 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("review", help="step 3: the human spot check of 10 labeled pairs")
     p.add_argument("run_id")
     p.add_argument("--runs-dir", default="runs")
+    p.add_argument("--round", type=int, default=1,
+                   help="spot-check round; round 2+ draws a fresh sample excluding earlier ones")
     p.set_defaults(func=_cmd_review)
 
     p = sub.add_parser("review-summary", help="agreement between the reviewer and the labels")
     p.add_argument("run_id")
     p.add_argument("--runs-dir", default="runs")
+    p.add_argument("--round", type=int, default=1)
     p.set_defaults(func=_cmd_review_summary)
 
     p = sub.add_parser("summary", help="write pipeline_summary_{stamp}.json for a run")

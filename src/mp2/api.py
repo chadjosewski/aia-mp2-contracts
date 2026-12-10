@@ -85,7 +85,10 @@ def _judge() -> Any:
     from mp2.judge import Judge
 
     config = load_config(Path(config_path))
-    return Judge(config.judge) if config.judge else None
+    if not config.judge:
+        return None
+    prompt = os.environ.get("MP2_JUDGE_PROMPT")  # default prompts/judge_v2.md
+    return Judge(config.judge, prompt=Path(prompt)) if prompt else Judge(config.judge)
 
 
 app = FastAPI(title="MP2 contract review", version="0.1.0")

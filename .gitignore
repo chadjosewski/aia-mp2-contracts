@@ -8,6 +8,7 @@ __pycache__/
 # copy of the run outputs, written by tools/export_results.py after a local-detail check.
 config.toml
 config.toml.*
+/config_*.toml
 runs/
 # Names of local machines and accounts, read by the export check.
 tools/local_identifiers.txt

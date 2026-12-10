@@ -85,7 +85,7 @@ Limits of this entry:
 | Before | 122B: verdict latency 39.6 s median, 90.4 s max; API with judge 36.3 s median, 72.9 s worst. Human spot check: implausible 10/10, vague 8/10 (positives 4/4, negatives 4/6). Planted negatives correctly left unflagged: implausible 24/46, vague 26/52 |
 | After | 35B: verdict latency 4.0 s median, 7.8 s max, 60/60 parsed; API with judge 3.9 s median, 6.9 s worst over 10 requests (without the judge unchanged: 3 ms median, 43 ms worst). Human spot check: implausible 10/10, vague 6/10 (positives 3/4, negatives 3/6). Planted negatives correctly left unflagged: implausible 30/46, vague 35/52; planted positives still all caught (14/14, 8/8) |
 | Delta | Latency target met (about 9x faster). Vague-language agreement with the human labels -2 pairs; over-flagging of unplanted pairs lower on the 60-pair set. The two judges give the same implausible verdict on 50/60 pairs and the same vague verdict on 39/60 |
-| Keep/Revert | Pending. Latency passes, but the quality gate set before the run (no drop below 10/10 implausible and 8/10 vague on the human pairs) fails on vague language |
+| Keep/Revert | Keep the model, with the prompt change in 4c. On its own (judge_v1) it failed the quality gate set before the run (no drop below 10/10 implausible and 8/10 vague on the human pairs) |
 
 Limits of this entry:
 
@@ -93,3 +93,39 @@ Limits of this entry:
   judges: pr009-09, pr012-01, pr027-00, pr035-03). Neither judge is calibrated by this.
 - The first evaluation process exited after 59 of 60 verdicts with no error written; the
   resumed run completed the last one. Cause not found.
+
+### Iteration 4b: Judge reasoning on (reverted)
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-09 |
+| Component | LLM judge: Qwen3.6-35B-A3B with thinking on (`enable_thinking = true`, max_tokens 6000), prompt judge_v1 |
+| Change | Only the reasoning switch |
+| Reason | Test whether reasoning fixes the vague-language misses of 4a |
+| Before | 4a (thinking off) on the 10 human pairs: implausible 10/10, vague 6/10; 4.4 s median |
+| After | Thinking on, same 10 pairs: implausible 9/10, vague 6/10; 21.1 s median, 23.7 s max |
+| Delta | No gain on vague language, one implausible pair lost, about 5x slower |
+| Keep/Revert | Revert. It fails the 10 s target on its own. The run was stopped after the 10 human pairs; the other 50 were not judged |
+
+### Iteration 4c: Sharper vague-language definition in the judge prompt
+
+| Field | Value |
+| --- | --- |
+| Date | 2026-12-09 |
+| Component | LLM judge prompt (`prompts/judge_v1.md` -> `prompts/judge_v2.md`), Qwen3.6-35B-A3B, thinking off. `judge_v2` is now the default; `judge_v1` stays unchanged and selectable (`MP2_JUDGE_PROMPT`, `--prompt`) |
+| Change | Vague language is defined as operative obligations that cannot be measured or enforced, judged on the agreement as a whole, including plain short drafts whose scope, deliverables, schedule, payment or acceptance carry no number, date or defined standard. The prompt says what is not vague: an extreme promise that is clearly worded (an implausible commitment only), a single missing item (a fit problem), repeated party names, one or two standard boilerplate phrases. "Performance judged by the client's sole satisfaction" is added to the implausible examples, as in labels_v3. The output fields are unchanged |
+| Reason | In 4a, three of the four vague-language disagreements with the human labels were clearly worded absolute promises or single gaps called vague, and one was a plain-English draft with almost no measurable terms that the judge passed |
+| Before | 4a (judge_v1): human pairs implausible 10/10, vague 6/10. On all 60 pairs, unplanted pairs correctly left unflagged: implausible 30/46, vague 35/52; planted caught 14/14 and 8/8. API with judge 3.9 s median, 6.9 s worst |
+| After | judge_v2: human pairs implausible 10/10, vague 9/10 (positives 3/4, negatives 6/6). On all 60 pairs, unplanted correctly left unflagged: implausible 33/46, vague 46/52; planted caught 14/14 and 8/8; agreement with the rule labels: implausible 0.867, vague 0.900. Verdicts 60/60, 4.3 s median, 5.8 s max. API with judge 4.0 s median, 6.9 s worst; without the judge 3 ms median, 44 ms worst; all edge cases handled |
+| Delta | Vague on the human pairs +3 (above the 122B judge's 8/10); false vague flags on unplanted pairs 17 -> 6; recall on planted flaws unchanged |
+| Keep/Revert | Keep, provisionally: the prompt was written after reading the disagreements on the same 10 human pairs |
+
+Limits of this entry:
+
+- The 9/10 is agreement after tuning on those pairs, not an independent measure. The 50
+  other pairs were not read while writing the prompt, so the planted-flaw and rule-label
+  comparisons on them are the less biased evidence here.
+- A fresh, independent check is set up as round 2 of the spot check (iteration 5): 10 new
+  pairs on a new seed, excluding round 1 (`spot_check_sample_r2.json`). Both judge prompts
+  were run on them before any human label exists (`judge_eval_r2_qwen36_v1.jsonl`,
+  `judge_eval_r2_qwen36_v2.jsonl`); they are scored once the human labels are in.

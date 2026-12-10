@@ -36,7 +36,7 @@ def _document(model: BaseModel) -> str:
 
 
 class Judge:
-    def __init__(self, settings: LLMSettings, prompt: Path = Path("prompts/judge_v1.md")):
+    def __init__(self, settings: LLMSettings, prompt: Path = Path("prompts/judge_v2.md")):
         self.llm = StructuredLLM(settings)
         self.template = prompt.read_text(encoding="utf-8")
         self.prompt_name = prompt.stem
