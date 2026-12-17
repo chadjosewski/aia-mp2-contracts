@@ -50,6 +50,16 @@ The six charts are in `results/run-002/visualizations/`. Each names the rule tha
 every flag, the fit chart names each level's planned overlap band, the correlation matrix
 outlines pairs with |r| of 0.5 or more, and the validation heatmap names the 90 % target.
 
+### The evaluation in charts (`run-002`)
+
+| | |
+| --- | --- |
+| ![Failure rates by fit level](results/run-002/visualizations/failure_rates_by_fit_level.png) | ![Failure rates by drafting style](results/run-002/visualizations/failure_rates_by_template.png) |
+| ![Implausible commitments by risk level](results/run-002/visualizations/implausible_by_risk_level.png) | ![Niche versus standard terms sheets](results/run-002/visualizations/failure_rates_niche_vs_standard.png) |
+| ![Correlation between failure flags](results/run-002/visualizations/failure_correlation_matrix.png) | ![Schema validation by field](results/run-002/visualizations/schema_validation_heatmap.png) |
+
+The same six charts for `run-001`, the before-picture of iteration 2, are in `results/run-001/visualizations/`.
+
 **Stack.** Python 3.12, Pydantic, Instructor, Pandas, Matplotlib and Seaborn, FastAPI, as
 the course prescribes. The one difference is the model provider: instead of Groq, OpenAI or
 OpenRouter, every model runs locally (Gemma 4 for generation and correction, Qwen3.6 for
@@ -129,6 +139,13 @@ In short:
    correction loop repaired are labeled (377 of 377), every chart names its thresholds and
    targets, and the README states exactly which implausible-commitment checks exist.
 
+### The iteration log in charts
+
+![What each iteration changed, in figures](results/iteration_charts.png)
+
+Each panel takes its figures from the iteration named in its title; the before and after
+values and the result files they come from are in [ITERATION_LOG.md](ITERATION_LOG.md).
+`tools/iteration_charts.py` redraws it (`uv run --extra analysis python tools/iteration_charts.py`).
 `run-001` is kept in `results/run-001/` as the before-picture of iteration 2 (labeled with
 `labels_v2`).
 
