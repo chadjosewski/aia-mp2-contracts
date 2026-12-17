@@ -1,0 +1,94 @@
+[
+ {
+  "run": "run-002",
+  "validation_rate": 0.9719,
+  "agreement_validation_rate": 0.9682,
+  "errors_by_category": {
+   "logical_inconsistency": 4,
+   "format_violation": 18
+  },
+  "pairs": 365,
+  "in_fit_band": "360/365",
+  "rates_overall": {
+   "low_overlap": 0.3918,
+   "insurance_shortfall": 0.1507,
+   "risk_mismatch": 0.3068,
+   "missing_core_clauses": 0.5315,
+   "implausible_commitment": 0.2301,
+   "vague_language": 0.2849,
+   "any_failure": 0.7096
+  },
+  "implausible_by_fit": {
+   "excellent": 0.0811,
+   "good": 0.1757,
+   "partial": 0.1622,
+   "poor": 0.375,
+   "mismatch": 0.3662
+  },
+  "planted_recall": {
+   "implausible_planted": 73,
+   "implausible_planted_flagged": 72,
+   "vague_unplanted": 312,
+   "vague_unplanted_flagged": 51,
+   "implausible_unplanted": 292,
+   "implausible_unplanted_flagged": 12,
+   "vague_planted": 53,
+   "vague_planted_flagged": 53
+  },
+  "implausible_triggers": {
+   "timeline_only": 1,
+   "timeline_any": 2
+  },
+  "licences": {
+   "total": 431,
+   "expires_before_completion": 289,
+   "expired_before_start": 2
+  }
+ },
+ {
+  "run": "run-002",
+  "validation_rate": 0.9719,
+  "agreement_validation_rate": 0.9682,
+  "errors_by_category": {
+   "logical_inconsistency": 4,
+   "format_violation": 18
+  },
+  "pairs": 365,
+  "in_fit_band": "360/365",
+  "rates_overall": {
+   "low_overlap": 0.3918,
+   "insurance_shortfall": 0.1507,
+   "risk_mismatch": 0.3068,
+   "missing_core_clauses": 0.5315,
+   "implausible_commitment": 0.3479,
+   "vague_language": 0.1589,
+   "any_failure": 0.6521
+  },
+  "implausible_by_fit": {
+   "excellent": 0.1081,
+   "good": 0.2568,
+   "partial": 0.3649,
+   "poor": 0.5,
+   "mismatch": 0.5211
+  },
+  "planted_recall": {
+   "implausible_planted": 73,
+   "implausible_planted_flagged": 72,
+   "vague_unplanted": 312,
+   "vague_unplanted_flagged": 5,
+   "implausible_unplanted": 292,
+   "implausible_unplanted_flagged": 55,
+   "vague_planted": 53,
+   "vague_planted_flagged": 53
+  },
+  "implausible_triggers": {
+   "timeline_only": 1,
+   "timeline_any": 2
+  },
+  "licences": {
+   "total": 431,
+   "expires_before_completion": 289,
+   "expired_before_start": 2
+  }
+ }
+]

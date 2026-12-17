@@ -1,0 +1,254 @@
+{
+  "pairs": 369,
+  "rates_overall": {
+    "low_overlap": 0.4011,
+    "insurance_shortfall": 0.1518,
+    "risk_mismatch": 0.3144,
+    "missing_core_clauses": 0.542,
+    "implausible_commitment": 0.7344,
+    "vague_language": 0.2737,
+    "any_failure": 0.8943
+  },
+  "mean_overlap_by_fit": {
+    "excellent": 0.9336,
+    "good": 0.7011,
+    "mismatch": 0.1014,
+    "partial": 0.4967,
+    "poor": 0.2898
+  },
+  "rates_by_fit_level": {
+    "excellent": {
+      "low_overlap": 0.0,
+      "insurance_shortfall": 0.0,
+      "risk_mismatch": 0.0,
+      "missing_core_clauses": 0.0,
+      "implausible_commitment": 0.6111,
+      "vague_language": 0.1944,
+      "any_failure": 0.6806,
+      "pairs": 72
+    },
+    "good": {
+      "low_overlap": 0.0,
+      "insurance_shortfall": 0.0,
+      "risk_mismatch": 0.0,
+      "missing_core_clauses": 0.2,
+      "implausible_commitment": 0.7067,
+      "vague_language": 0.1867,
+      "any_failure": 0.8667,
+      "pairs": 75
+    },
+    "mismatch": {
+      "low_overlap": 1.0,
+      "insurance_shortfall": 0.52,
+      "risk_mismatch": 1.0,
+      "missing_core_clauses": 1.0,
+      "implausible_commitment": 0.7733,
+      "vague_language": 0.3467,
+      "any_failure": 1.0,
+      "pairs": 75
+    },
+    "partial": {
+      "low_overlap": 0.0,
+      "insurance_shortfall": 0.0,
+      "risk_mismatch": 0.0676,
+      "missing_core_clauses": 0.5,
+      "implausible_commitment": 0.7162,
+      "vague_language": 0.3243,
+      "any_failure": 0.9189,
+      "pairs": 74
+    },
+    "poor": {
+      "low_overlap": 1.0,
+      "insurance_shortfall": 0.2329,
+      "risk_mismatch": 0.4932,
+      "missing_core_clauses": 1.0,
+      "implausible_commitment": 0.863,
+      "vague_language": 0.3151,
+      "any_failure": 1.0,
+      "pairs": 73
+    }
+  },
+  "rates_by_drafting_style": {
+    "design_build_subconsultant": {
+      "low_overlap": 0.3973,
+      "insurance_shortfall": 0.137,
+      "risk_mismatch": 0.3562,
+      "missing_core_clauses": 0.5616,
+      "implausible_commitment": 0.726,
+      "vague_language": 0.2466,
+      "any_failure": 0.8767,
+      "pairs": 73
+    },
+    "international_style": {
+      "low_overlap": 0.3649,
+      "insurance_shortfall": 0.1622,
+      "risk_mismatch": 0.2703,
+      "missing_core_clauses": 0.473,
+      "implausible_commitment": 0.6216,
+      "vague_language": 0.2838,
+      "any_failure": 0.8243,
+      "pairs": 74
+    },
+    "msa_task_order": {
+      "low_overlap": 0.3194,
+      "insurance_shortfall": 0.1528,
+      "risk_mismatch": 0.2639,
+      "missing_core_clauses": 0.5278,
+      "implausible_commitment": 0.8056,
+      "vague_language": 0.3194,
+      "any_failure": 0.9583,
+      "pairs": 72
+    },
+    "public_agency_form": {
+      "low_overlap": 0.4737,
+      "insurance_shortfall": 0.1974,
+      "risk_mismatch": 0.3289,
+      "missing_core_clauses": 0.5526,
+      "implausible_commitment": 0.8289,
+      "vague_language": 0.2895,
+      "any_failure": 0.9079,
+      "pairs": 76
+    },
+    "short_form_letter": {
+      "low_overlap": 0.4459,
+      "insurance_shortfall": 0.1081,
+      "risk_mismatch": 0.3514,
+      "missing_core_clauses": 0.5946,
+      "implausible_commitment": 0.6892,
+      "vague_language": 0.2297,
+      "any_failure": 0.9054,
+      "pairs": 74
+    }
+  },
+  "rates_by_niche": {
+    "False": {
+      "low_overlap": 0.3973,
+      "insurance_shortfall": 0.1404,
+      "risk_mismatch": 0.3014,
+      "missing_core_clauses": 0.5445,
+      "implausible_commitment": 0.7808,
+      "vague_language": 0.3014,
+      "any_failure": 0.9212,
+      "pairs": 292
+    },
+    "True": {
+      "low_overlap": 0.4156,
+      "insurance_shortfall": 0.1948,
+      "risk_mismatch": 0.3636,
+      "missing_core_clauses": 0.5325,
+      "implausible_commitment": 0.5584,
+      "vague_language": 0.1688,
+      "any_failure": 0.7922,
+      "pairs": 77
+    }
+  },
+  "rates_by_agreement_risk_level": {
+    "0": {
+      "low_overlap": 0.6727,
+      "insurance_shortfall": 0.2545,
+      "risk_mismatch": 0.4364,
+      "missing_core_clauses": 0.8,
+      "implausible_commitment": 0.8545,
+      "vague_language": 0.2,
+      "any_failure": 0.9636,
+      "pairs": 55
+    },
+    "1": {
+      "low_overlap": 0.1271,
+      "insurance_shortfall": 0.0593,
+      "risk_mismatch": 0.0932,
+      "missing_core_clauses": 0.2797,
+      "implausible_commitment": 0.6695,
+      "vague_language": 0.178,
+      "any_failure": 0.7881,
+      "pairs": 118
+    },
+    "2": {
+      "low_overlap": 0.2055,
+      "insurance_shortfall": 0.0685,
+      "risk_mismatch": 0.0822,
+      "missing_core_clauses": 0.411,
+      "implausible_commitment": 0.6849,
+      "vague_language": 0.3699,
+      "any_failure": 0.8904,
+      "pairs": 73
+    },
+    "3": {
+      "low_overlap": 0.6023,
+      "insurance_shortfall": 0.2273,
+      "risk_mismatch": 0.5455,
+      "missing_core_clauses": 0.7273,
+      "implausible_commitment": 0.7614,
+      "vague_language": 0.3409,
+      "any_failure": 0.9545,
+      "pairs": 88
+    },
+    "4": {
+      "low_overlap": 0.8,
+      "insurance_shortfall": 0.2857,
+      "risk_mismatch": 0.7714,
+      "missing_core_clauses": 0.8286,
+      "implausible_commitment": 0.8,
+      "vague_language": 0.3429,
+      "any_failure": 1.0,
+      "pairs": 35
+    }
+  },
+  "flag_correlation": {
+    "low_overlap": {
+      "low_overlap": 1.0,
+      "insurance_shortfall": 0.5169,
+      "risk_mismatch": 0.7679,
+      "missing_core_clauses": 0.7523,
+      "implausible_commitment": 0.1541,
+      "vague_language": 0.1053
+    },
+    "insurance_shortfall": {
+      "low_overlap": 0.5169,
+      "insurance_shortfall": 1.0,
+      "risk_mismatch": 0.4782,
+      "missing_core_clauses": 0.3888,
+      "implausible_commitment": -0.0022,
+      "vague_language": 0.0961
+    },
+    "risk_mismatch": {
+      "low_overlap": 0.7679,
+      "insurance_shortfall": 0.4782,
+      "risk_mismatch": 1.0,
+      "missing_core_clauses": 0.5756,
+      "implausible_commitment": 0.09,
+      "vague_language": 0.0033
+    },
+    "missing_core_clauses": {
+      "low_overlap": 0.7523,
+      "insurance_shortfall": 0.3888,
+      "risk_mismatch": 0.5756,
+      "missing_core_clauses": 1.0,
+      "implausible_commitment": 0.1615,
+      "vague_language": 0.0885
+    },
+    "implausible_commitment": {
+      "low_overlap": 0.1541,
+      "insurance_shortfall": -0.0022,
+      "risk_mismatch": 0.09,
+      "missing_core_clauses": 0.1615,
+      "implausible_commitment": 1.0,
+      "vague_language": -0.0299
+    },
+    "vague_language": {
+      "low_overlap": 0.1053,
+      "insurance_shortfall": 0.0961,
+      "risk_mismatch": 0.0033,
+      "missing_core_clauses": 0.0885,
+      "implausible_commitment": -0.0299,
+      "vague_language": 1.0
+    }
+  },
+  "run_id": "run-001",
+  "skipped_invalid_pairs": 8,
+  "pairs_with_corrected_agreement": 0,
+  "thresholds": "config/labels_v1.toml",
+  "spot_check": {},
+  "source": "results/run-001",
+  "labels_with_corrected": false
+}

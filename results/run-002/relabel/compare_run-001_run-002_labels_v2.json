@@ -1,0 +1,95 @@
+[
+ {
+  "run": "run-001",
+  "validation_rate": 0.9813,
+  "agreement_validation_rate": 0.9788,
+  "errors_by_category": {
+   "format_violation": 5,
+   "missing_required_field": 4,
+   "logical_inconsistency": 3
+  },
+  "pairs": 369,
+  "in_fit_band": "367/369",
+  "rates_overall": {
+   "low_overlap": 0.4011,
+   "insurance_shortfall": 0.1518,
+   "risk_mismatch": 0.3144,
+   "missing_core_clauses": 0.542,
+   "implausible_commitment": 0.6802,
+   "vague_language": 0.2737,
+   "any_failure": 0.878
+  },
+  "implausible_by_fit": {
+   "excellent": 0.5694,
+   "good": 0.6533,
+   "partial": 0.7027,
+   "poor": 0.7808,
+   "mismatch": 0.6933
+  },
+  "planted_recall": {
+   "implausible_planted": 74,
+   "implausible_planted_flagged": 74,
+   "vague_unplanted": 315,
+   "vague_unplanted_flagged": 47,
+   "implausible_unplanted": 295,
+   "implausible_unplanted_flagged": 177,
+   "vague_planted": 54,
+   "vague_planted_flagged": 54
+  },
+  "implausible_triggers": {
+   "timeline_only": 167,
+   "timeline_any": 219
+  },
+  "licences": {
+   "total": 430,
+   "expired_before_start": 236,
+   "expires_before_completion": 145
+  }
+ },
+ {
+  "run": "run-002",
+  "validation_rate": 0.9719,
+  "agreement_validation_rate": 0.9682,
+  "errors_by_category": {
+   "logical_inconsistency": 4,
+   "format_violation": 18
+  },
+  "pairs": 365,
+  "in_fit_band": "360/365",
+  "rates_overall": {
+   "low_overlap": 0.3918,
+   "insurance_shortfall": 0.1507,
+   "risk_mismatch": 0.3068,
+   "missing_core_clauses": 0.5315,
+   "implausible_commitment": 0.2301,
+   "vague_language": 0.2849,
+   "any_failure": 0.7096
+  },
+  "implausible_by_fit": {
+   "excellent": 0.0811,
+   "good": 0.1757,
+   "partial": 0.1622,
+   "poor": 0.375,
+   "mismatch": 0.3662
+  },
+  "planted_recall": {
+   "implausible_planted": 73,
+   "implausible_planted_flagged": 72,
+   "vague_unplanted": 312,
+   "vague_unplanted_flagged": 51,
+   "implausible_unplanted": 292,
+   "implausible_unplanted_flagged": 12,
+   "vague_planted": 53,
+   "vague_planted_flagged": 53
+  },
+  "implausible_triggers": {
+   "timeline_only": 1,
+   "timeline_any": 2
+  },
+  "licences": {
+   "total": 431,
+   "expires_before_completion": 289,
+   "expired_before_start": 2
+  }
+ }
+]
