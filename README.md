@@ -1,19 +1,19 @@
-# Mini Project 2: engineering contract review data
+# Engineering contract review: synthetic data, failure labels and a review API
 
 **Status (2026-12-10):** the pipeline runs end to end: generation, validation, failure
 labels, correction loop, charts, review API and pipeline summary. Two full runs are
-reported below; `run-002` is the run the project reports. Every course target below is met,
+reported below; `run-002` is the run the project reports. Every target below is met,
 including the 80 % human spot check on a second, independent sample and the 10 s API
 target with the optional LLM judge (Qwen3.6-35B-A3B, local).
 
-This is Mini Project 2 of the newline AI Accelerator, adapted from the course's resume
-coach to engineering contracts. The pipeline generates synthetic professional-services
+This project tests how an AI reviewer can check engineering contracts without using any
+real contract. The pipeline generates synthetic professional-services
 agreements for engineering projects, validates them, labels how each one fails the project
 it answers, corrects invalid records and serves the review through a REST API.
 
 The data is entirely synthetic. No contract text from a client, an employer or any
-confidential source is used, and no commercial standard form is copied. This is a course
-exercise, not legal advice and not a contract-review product.
+confidential source is used, and no commercial standard form is copied. This is a
+demonstration, not legal advice and not a contract-review product.
 
 ## Results (`run-002`)
 
@@ -21,7 +21,7 @@ Generator: Gemma 4 26B A4B (Q4_0, local, thinking off), prompts `terms_sheet_v1`
 `agreement_v2`, five drafting styles. Labels: `labels_v3`. Everything below comes from
 `results/run-002/`.
 
-| Measure | Result | Course target |
+| Measure | Result | Target |
 | --- | --- | --- |
 | Terms sheets / agreements / pairs | 50 / 377 / 377, all 377 labeled (12 of them after the correction loop repaired their agreement) | 50+ / 250+ pairs |
 | Fit levels and drafting styles | each between 19 % and 21 % of pairs | at least 15 % each |
@@ -60,9 +60,7 @@ outlines pairs with |r| of 0.5 or more, and the validation heatmap names the 90 
 
 The same six charts for `run-001`, the before-picture of iteration 2, are in `results/run-001/visualizations/`.
 
-**Stack.** Python 3.12, Pydantic, Instructor, Pandas, Matplotlib and Seaborn, FastAPI, as
-the course prescribes. The one difference is the model provider: instead of Groq, OpenAI or
-OpenRouter, every model runs locally (Gemma 4 for generation and correction, Qwen3.6 for
+**Stack.** Python 3.12, Pydantic, Instructor, Pandas, Matplotlib and Seaborn, FastAPI. Every model runs locally (Gemma 4 for generation and correction, Qwen3.6 for
 the judge) behind an OpenAI-compatible server, called through the same OpenAI client and
 Instructor. A hosted provider works by changing the endpoint and model in `config.toml`.
 
@@ -71,7 +69,7 @@ Instructor. A hosted provider works by changing the endpoint and model in `confi
 The judge (`prompts/judge_v2.md`, Qwen3.6-35B-A3B `UD-Q4_K_M`, temperature 0, thinking off,
 on two 16 GB GPUs) is a different model family from the generator (Gemma 4), so its
 agreement with the generated data is not the generator agreeing with itself. It returns
-the course's judge schema, adapted: implausible commitments, vague language, a 0-1 quality
+a structured verdict: implausible commitments, vague language, a 0-1 quality
 score, a fit assessment, recommendations and red flags. It is optional per request
 (`"use_judge": true`).
 
@@ -135,7 +133,7 @@ In short:
 5. **Independent spot check**: 10 new pairs on a new seed, rules and judge frozen. Rules
    0.80 pair agreement; judge vague language 10 of 10 with `judge_v2` against 6 of 10 with
    `judge_v1`.
-6. **Final review against the course checklist**: the 12 pairs whose agreements the
+6. **Final review against the acceptance criteria**: the 12 pairs whose agreements the
    correction loop repaired are labeled (377 of 377), every chart names its thresholds and
    targets, and the README states exactly which implausible-commitment checks exist.
 
@@ -202,42 +200,37 @@ values and the result files they come from are in [ITERATION_LOG.md](ITERATION_L
    was not.
 6. **One generator model and low name diversity.** All drafts come from one model at one
    temperature; invented firm names repeat, and clause headings often copy the plan's names.
-7. **No counterpart to entry-level overclaiming.** The course's hallucination check covers
-   entry-level overclaiming, excessive expert ratings and impossible timelines. The rules
-   here cover the last two (absolute obligations, impossible licence dates). A small firm
+7. **No check for overclaiming by firm size.** A full overclaiming check would cover
+   promises out of proportion to the firm, excessive absolute promises and impossible
+   timelines. The rules here cover the last two (absolute obligations, impossible licence dates). A small firm
    or a low-risk job carrying many absolute promises is not checked as such. Adding it
    would change the rules after the independent spot check, so it is left out and stated
    here. Cited standards that do not exist are not checked either; a milestone outside the
    performance period is caught by schema validation, not by the labeler.
 
-## The mapping
+## The design
 
-Only the topic changes. The stack, the metrics, the thresholds, the charts and the
-evaluation steps are the course's; the one exception is the model provider, which is local
-(see **Stack** under the results).
+The project's elements, one row each. The stack is under **Stack** in the results.
 
-| Course (resume coach) | This project (contract review) |
+| Element | In this project |
 | --- | --- |
-| Job description | **Terms sheet**: what an owner's request for proposal requires of the agreement: required and preferred clauses, insurance minimums, performance period, risk level, licensure |
-| Resume | **Agreement**: a consultant's draft professional-services agreement answering one terms sheet |
-| Resume-job pair | Review pair: one terms sheet and one agreement |
-| Fit level (excellent to mismatch) | Fit level, by overlap between the agreement's clauses and the required clauses |
-| Skills and skill normalization | Clause headings, normalized to canonical clause types (`src/mp2/taxonomy.py`) |
-| Skills overlap (Jaccard) | Jaccard overlap of normalized clause types |
-| Experience mismatch | Insurance shortfall: the agreement's professional liability limit below half the required minimum |
-| Seniority mismatch (five levels) | Risk-allocation mismatch on a five-level scale, from minimal to severe; more than one level apart is a flag |
-| Missing core skills (top three) | Missing any of the first three required clauses |
-| Hallucinated skills | Implausible commitments: many absolute obligations (3 or more, or 40 % of clauses; the course's excessive expert ratings), guarantees a design professional cannot insure, and impossible licence dates (the course's impossible timelines). No rule stands in for entry-level overclaiming (limit 7) |
-| Awkward language | Vague drafting and boilerplate density: undefined efforts standards, open-ended satisfaction tests, repeated legalese |
-| Five writing templates | Five drafting styles: public-agency form, short-form letter agreement, design-build subconsultant agreement, master services agreement with task order, international style |
-| Niche role flag | Niche project flag (for example nuclear, offshore, rail signalling) |
-| Contact, education, experience, skills | Party contacts, licensure, schedule, clauses |
-| GPA 0.0-4.0 | Retainage 0-10 % |
-| Experience years 0-30 | Performance period 1-60 months |
-| End date after start date | Completion after commencement; milestones inside the period |
-| `POST /review-resume` | `POST /review-contract`, with `GET /health` and `GET /analysis/failure-rates` |
-
-The decision record for this adaptation is kept in the program plan.
+| Requirements document | **Terms sheet**: what an owner's request for proposal requires of the agreement: required and preferred clauses, insurance minimums, performance period, risk level, licensure |
+| Response document | **Agreement**: a consultant's draft professional-services agreement answering one terms sheet |
+| Review pair | One terms sheet and one agreement |
+| Fit level | By overlap between the agreement's clauses and the required clauses, from excellent to mismatch |
+| Clause normalization | Clause headings, normalized to canonical clause types (`src/mp2/taxonomy.py`) |
+| Clause overlap | Jaccard overlap of normalized clause types |
+| Insurance shortfall | The agreement's professional liability limit below half the required minimum |
+| Risk-allocation mismatch | A five-level scale, from minimal to severe; more than one level apart is a flag |
+| Missing core clauses | Missing any of the first three required clauses |
+| Implausible commitments | Many absolute obligations (3 or more, or 40 % of clauses), guarantees a design professional cannot insure, and impossible licence dates. No rule checks overclaiming by firm size (limit 7) |
+| Vague language | Vague drafting and boilerplate density: undefined efforts standards, open-ended satisfaction tests, repeated legalese |
+| Drafting styles | Five: public-agency form, short-form letter agreement, design-build subconsultant agreement, master services agreement with task order, international style |
+| Niche project flag | For example nuclear, offshore, rail signalling |
+| Record fields | Party contacts, licensure, schedule, clauses |
+| Numeric ranges | Retainage 0-10 %; performance period 1-60 months |
+| Date logic | Completion after commencement; milestones inside the period |
+| Review API | `POST /review-contract`, with `GET /health` and `GET /analysis/failure-rates` |
 
 ## Validation categories
 
@@ -276,8 +269,8 @@ uv run pytest
 | Summary | `uv run mp2 summary <run-id>` | `pipeline_summary_*.json` |
 
 `runs/` is git-ignored. `tools/export_results.py` copies a run's reportable files into
-`results/<run-id>/`, under the course's names (`terms_sheets_{stamp}.jsonl` for job
-descriptions, `agreements_{stamp}.jsonl` for resumes, `pairs_{stamp}.jsonl`), and refuses to
+`results/<run-id>/`, under stamped names (`terms_sheets_{stamp}.jsonl`, `agreements_{stamp}.jsonl`,
+`pairs_{stamp}.jsonl`), and refuses to
 write anything that contains a local machine name, account or path. Other tools:
 `compare_runs.py`, `audit_corrections.py`, `spot_agreement.py`, `api_timing.py`,
 `pilot_check.py`, `reuse_terms_sheets.py`, and `relabel_results.py`, which re-labels a
