@@ -2,7 +2,49 @@
 
 One entry for each change to a prompt, a threshold, a check or a weight: the component,
 what changed, why, the metric before and after, the difference and whether it was kept.
-Figures come from the run files named in each entry.
+Each entry ends with an **Exact change** block: the files and settings changed, with old and
+new values, the commit, the commands that produced the figures and the result files they
+come from. Commit links point to `chadjosewski/aia-mp2-contracts`.
+
+## What changed, iteration by iteration
+
+| # | What was changed | Commit | Result it produced | Evidence |
+| --- | --- | --- | --- | --- |
+| 1 | `config/labels_v1.toml` -> `labels_v2.toml`: removed "warrants that" and "warranty that" from `guarantee_phrases`; `labels.py` ignores a guarantee phrase with a negation in the 4 words before it | [`1e1211b`](https://github.com/chadjosewski/aia-mp2-contracts/commit/1e1211b) | implausible 0.90 -> 0.70 (pilot, 10 pairs); 0.734 -> 0.680 on `run-001` | `results/run-001/relabel/labels_v1_stats.json`, `labels_v2_stats.json` |
+| 2 | `prompts/agreement_v1.md` -> `agreement_v2.md`: one added line fixing today's date and requiring every licence to be current for the whole of the work | [`9589cdc`](https://github.com/chadjosewski/aia-mp2-contracts/commit/9589cdc) | implausible 0.680 -> 0.230; false flags on unplanted agreements 177 -> 12; expired licences 236/430 -> 2/431 | `results/run-002/relabel/compare_run-001_run-002_labels_v2.json` |
+| 3 | `labels_v2.toml` -> `labels_v3.toml`: 3 "satisfaction" phrases added to `guarantee_phrases`; `exclude_party_names = true` and 16 `role_words`; `labels.py` drops those words from the repeat count | [`26875d8`](https://github.com/chadjosewski/aia-mp2-contracts/commit/26875d8) | spot check round 1: 0.50 -> 0.80; false vague flags 51 -> 5 | `results/run-002/relabel/compare_run-002_labels_v2_v3.json`, `labels_v2_stats.json`, `labels_v3_stats.json` |
+| 4a | Judge model Qwen3.5-122B-A10B -> Qwen3.6-35B-A3B (`config.toml` [judge] `model`), prompt unchanged | [`0467422`](https://github.com/chadjosewski/aia-mp2-contracts/commit/0467422) | API with judge 36.3 s -> 3.9 s median; human vague agreement 8/10 -> 6/10 | `results/run-002/judge_eval_summary.json`, `judge_eval_qwen36_summary.json`, `api_timing_qwen122b.json`, `api_timing_qwen36_v1.json` |
+| 4b | Judge `enable_thinking` false -> true, `max_tokens` 1500 -> 6000 | [`e42614e`](https://github.com/chadjosewski/aia-mp2-contracts/commit/e42614e) | 21.1 s per verdict, vague still 6/10: reverted | `results/run-002/judge_eval_qwen36_think.jsonl` |
+| 4c | `prompts/judge_v1.md` -> `judge_v2.md`: the vague-language definition rewritten (what is and is not vague); `judge.py` default prompt -> `judge_v2` | [`e42614e`](https://github.com/chadjosewski/aia-mp2-contracts/commit/e42614e) | human vague 6/10 -> 9/10; false vague flags 17 -> 6 of 52; API with judge 4.0 s | `results/run-002/judge_eval_qwen36_v2_summary.json`, `api_timing.json` |
+| 5 | Nothing in the pipeline; a second, independent spot check (`mp2 review --round 2`, new seed) | [`31b763d`](https://github.com/chadjosewski/aia-mp2-contracts/commit/31b763d) | rules 0.80 on unseen pairs; judge_v2 vague 10/10 against judge_v1 6/10 | `results/run-002/spot_check_human_r2.jsonl`, `judge_eval_r2_qwen36_v2_summary.json`, `judge_eval_r2_qwen36_v1_summary.json` |
+| 6 | `label_stage.py`: label repaired agreements too; `charts.py`: threshold and target annotations; README corrections | [`1046495`](https://github.com/chadjosewski/aia-mp2-contracts/commit/1046495) | 365 -> 377 pairs labeled; implausible 0.348 -> 0.350 | `results/run-002/relabel/labels_v3_with_corrected_stats.json`, `failure_stats_20261210T203828Z.json` |
+
+### Reproducing the figures
+
+Every labeler figure above can be recomputed from the published `results/` folders, because
+the rule versions stay in `config/` unchanged. `tools/relabel_results.py` labels a results
+folder with any rule version and writes the statistics, including agreement with both human
+spot-check rounds, to `results/<run>/relabel/`:
+
+```
+uv run python tools/relabel_results.py results/run-001 config/labels_v1.toml
+uv run python tools/relabel_results.py results/run-001 config/labels_v2.toml --keep runs/relabel-v2
+uv run python tools/relabel_results.py results/run-002 config/labels_v2.toml --keep runs/relabel-v2
+uv run python tools/relabel_results.py results/run-002 config/labels_v3.toml --keep runs/relabel-v3
+uv run python tools/relabel_results.py results/run-002 config/labels_v3.toml --with-corrected
+uv run python tools/compare_runs.py runs/relabel-v2/run-001 runs/relabel-v2/run-002
+uv run python tools/compare_runs.py runs/relabel-v2/run-002 runs/relabel-v3/run-002
+```
+
+Run on December 16, these reproduce every labeler figure in entries 2, 3 and 6 exactly.
+The generator and judge figures come from model runs; their outputs are the files named in
+each entry, which are published as produced.
+
+**Found while reproducing:** scored on the independent round-2 pairs, `labels_v2` agrees with
+the reviewer on 9 of 10 pairs and `labels_v3` on 8 of 10. Iteration 3 raised vague language
+(0.9 -> 1.0) but its "sole satisfaction" rule lowered implausible commitments (0.9 -> 0.8)
+on unseen pairs; round 1, where it was tuned, showed the opposite. Both meet the 80 % target.
+The rule is not changed here, because changing it now would tune on round 2 (see iteration 5).
 
 ### Iteration 1: Guarantee phrases in the implausible-commitment rule
 
@@ -23,6 +65,22 @@ That is a real timeline defect in the generated data, which the course counts as
 hallucination, so the rule stays. Its cause is the generator prompt, which gives no current
 date and does not say the licence must be valid through the work; a later generator
 iteration can test that fix.
+
+**Exact change** (commit [`1e1211b`](https://github.com/chadjosewski/aia-mp2-contracts/commit/1e1211b)):
+
+- `config/labels_v2.toml`, section `[implausible]`, key `guarantee_phrases`:
+  - old (labels_v1): `"guarantee", "guarantees", "guaranteed", "warrants that", "warranty that", ...`
+  - new (labels_v2): `"guarantee", "guarantees", "guaranteed", ...` with the two "warrant" phrases removed.
+  - All other keys are identical to labels_v1.
+- `src/mp2/labels.py`: `_phrase_hits(..., skip_negated=True)` for the guarantee phrases.
+  An occurrence is skipped when one of `not, no, never, nor, without, neither, cannot`
+  appears among the four words before it.
+- Commands: `uv run mp2 label pilot-001 --thresholds config/labels_v1.toml`, then the same
+  with `config/labels_v2.toml`.
+- Evidence: the pilot run (`pilot-001`, 10 pairs) was a local smoke test and is not
+  published. The same rule change on the full `run-001` is reproduced from published data:
+  implausible 0.734 (`results/run-001/relabel/labels_v1_stats.json`) -> 0.680
+  (`labels_v2_stats.json`), vague unchanged at 0.274.
 
 ### Iteration 2: Licence dates in the agreement prompt
 
@@ -49,6 +107,24 @@ Side effects, measured in the same comparison (`tools/compare_runs.py`):
   records after). The longer prompt is a likely cause; not tested.
 - Fit-band adherence: 367/369 before, 360/365 after.
 
+**Exact change** (commits [`9589cdc`](https://github.com/chadjosewski/aia-mp2-contracts/commit/9589cdc), recorded in [`fde9268`](https://github.com/chadjosewski/aia-mp2-contracts/commit/fde9268)):
+
+- `prompts/agreement_v2.md` is `agreement_v1.md` plus one line in the drafting rules:
+  "Today is $reference_date. Every licence was issued before today and is current for the
+  whole of the work: if it has an expiry date, that date falls after the completion date."
+  Nothing else in the prompt changed.
+- `src/mp2/config.py`: new setting `reference_date = "2026-12-08"`; `src/mp2/generate.py`
+  fills `$reference_date` into the prompt; `mp2 generate` gains `--agreement-prompt`.
+- Held constant: the same 50 terms sheets (`tools/reuse_terms_sheets.py` copies `run-001`'s
+  into `run-002`), the same seeded plans (seed 20261208), the same model (Gemma 4 26B A4B,
+  temperature 0.8) and the same rules (labels_v2) on both runs.
+- Commands: `uv run python tools/reuse_terms_sheets.py runs/run-001 runs/run-002`;
+  `uv run mp2 generate run-002 --agreement-prompt prompts/agreement_v2.md`;
+  `uv run mp2 validate run-002`; `uv run mp2 label run-002 --thresholds config/labels_v2.toml`;
+  `uv run python tools/compare_runs.py runs/run-001 runs/run-002`.
+- Evidence: `results/run-002/relabel/compare_run-001_run-002_labels_v2.json` holds every
+  figure in this entry, recomputed from the published runs.
+
 ### Iteration 3: Two rule fixes from the human spot check
 
 | Field | Value |
@@ -74,6 +150,28 @@ Limits of this entry:
   measurable (pr041-03, pr012-01). A phrase list cannot see missing precision; this is
   the case the optional LLM judge is meant for.
 
+**Exact change** (commit [`26875d8`](https://github.com/chadjosewski/aia-mp2-contracts/commit/26875d8)):
+
+- `config/labels_v3.toml` is `labels_v2.toml` with two additions:
+  - `[implausible] guarantee_phrases` gains `"sole satisfaction"`,
+    `"complete satisfaction of the client"` and `"entire satisfaction"`.
+  - `[vague]` gains `exclude_party_names = true` and
+    `role_words = ["client", "owner", "consultant", "agency", "district", "authority", "city",
+    "county", "state", "department", "institute", "university", "company", "contractor",
+    "engineer", "design-builder"]`.
+  - All thresholds are unchanged.
+- `src/mp2/labels.py`:
+  - `_repeated_words` takes an `exclude` set.
+  - `vague()` fills it with the words of both parties' organization names plus `role_words`
+    when `exclude_party_names` is on.
+  - The default rules file becomes `labels_v3.toml`.
+- Commands: `uv run mp2 label run-002 --thresholds config/labels_v3.toml`;
+  `uv run python tools/spot_agreement.py runs/run-002` for the spot-sample figures.
+- Evidence: `results/run-002/relabel/labels_v2_stats.json` and `labels_v3_stats.json`
+  (rates and agreement with both spot-check rounds),
+  `compare_run-002_labels_v2_v3.json` (false vague flags 51 -> 5, implausible flags on
+  unplanted agreements 12 -> 55, planted recall unchanged).
+
 ### Iteration 4a: Faster judge model
 
 | Field | Value |
@@ -94,6 +192,24 @@ Limits of this entry:
 - The first evaluation process exited after 59 of 60 verdicts with no error written; the
   resumed run completed the last one. Cause not found.
 
+**Exact change** (commit [`0467422`](https://github.com/chadjosewski/aia-mp2-contracts/commit/0467422)):
+
+- `config.toml` (git-ignored; the reported values are in `config.example.toml`), section
+  `[judge]`:
+  - `model`: `qwen3.5-122b-a10b` -> `qwen3.6-35b-a3b`
+    (unsloth `Qwen3.6-35B-A3B-UD-Q4_K_M.gguf`, served by llama.cpp `llama-server`).
+  - `base_url` moved from the laptop's server to the workstation's.
+  - Unchanged: `temperature = 0.0`, `max_tokens = 1500`, `mode = "json"`,
+    `max_attempts = 2`, `enable_thinking = false`, prompt `judge_v1`.
+- `tools/judge_eval.py`: new `--tag` option, so each judge writes its own files.
+- Commands: `uv run python tools/judge_eval.py runs/run-002 --n 50 --tag _qwen36`; then, with
+  the API started (`MP2_CONFIG=config.toml uv run uvicorn mp2.api:app --port 8092`),
+  `uv run python tools/api_timing.py runs/run-002 http://127.0.0.1:8092 --judge 10`.
+- Evidence:
+  - Before: `results/run-002/judge_eval_summary.json`, `api_timing_qwen122b.json`.
+  - After: `judge_eval_qwen36.jsonl`, `judge_eval_qwen36_summary.json`,
+    `api_timing_qwen36_v1.json`.
+
 ### Iteration 4b: Judge reasoning on (reverted)
 
 | Field | Value |
@@ -106,6 +222,16 @@ Limits of this entry:
 | After | Thinking on, same 10 pairs: implausible 9/10, vague 6/10; 21.1 s median, 23.7 s max |
 | Delta | No gain on vague language, one implausible pair lost, about 5x slower |
 | Keep/Revert | Revert. It fails the 10 s target on its own. The run was stopped after the 10 human pairs; the other 50 were not judged |
+
+**Exact change** (logged in commit [`e42614e`](https://github.com/chadjosewski/aia-mp2-contracts/commit/e42614e); reverted, so no setting changed in the repository):
+
+- A copy of `config.toml` (`config_judge_think.toml`, git-ignored), section `[judge]`:
+  - `extra_body.chat_template_kwargs.enable_thinking`: `false` -> `true`
+  - `max_tokens`: `1500` -> `6000`, to leave room for the reasoning
+  - Same model and prompt as 4a.
+- Command: `uv run python tools/judge_eval.py runs/run-002 --n 50 --tag _qwen36_think --config config_judge_think.toml`, stopped after the 10 human pairs.
+- Evidence: `results/run-002/judge_eval_qwen36_think.jsonl` (10 verdicts with their
+  latencies; no summary file, because the run was stopped).
 
 ### Iteration 4c: Sharper vague-language definition in the judge prompt
 
@@ -129,6 +255,31 @@ Limits of this entry:
   pairs on a new seed, excluding round 1 (`spot_check_sample_r2.json`). Both judge prompts
   were run on them before any human label exists (`judge_eval_r2_qwen36_v1.jsonl`,
   `judge_eval_r2_qwen36_v2.jsonl`); they are scored once the human labels are in.
+
+**Exact change** (commit [`e42614e`](https://github.com/chadjosewski/aia-mp2-contracts/commit/e42614e)):
+
+- `prompts/judge_v2.md` is `judge_v1.md` with two edits; the output schema is unchanged.
+  - The implausible-commitment line adds "performance judged by the client's sole
+    satisfaction" to its examples.
+  - The vague-language line is rewritten:
+    - Old (judge_v1): "Vague or awkward language: undefined efforts or satisfaction tests,
+      stacked boilerplate, filler, wording that reads machine-generated."
+    - New (judge_v2): "Vague language: operative obligations that cannot be measured or
+      enforced", judged on the agreement as a whole, with three cases that are vague
+      (undefined effort or acceptance standards; most operative terms without a number,
+      date, frequency or defined standard; stacked boilerplate) and three that are not
+      (a clearly worded extreme promise, a single missing item, repeated party names or one
+      or two standard phrases). Full text in the file.
+- `src/mp2/judge.py`: the default prompt changes from `prompts/judge_v1.md` to
+  `prompts/judge_v2.md`.
+- `src/mp2/api.py`: new `MP2_JUDGE_PROMPT` setting to choose another prompt.
+- `tools/judge_eval.py`: new `--prompt` option.
+- Model and settings as in 4a (thinking off).
+- Commands: `uv run python tools/judge_eval.py runs/run-002 --n 50 --tag _qwen36_v2 --prompt prompts/judge_v2.md`;
+  then `uv run python tools/api_timing.py runs/run-002 http://127.0.0.1:8092 --judge 10`
+  against the API with the new default.
+- Evidence: `results/run-002/judge_eval_qwen36_v2.jsonl`,
+  `judge_eval_qwen36_v2_summary.json`, `api_timing.json`.
 
 ### Iteration 5: Independent spot check (round 2)
 
@@ -154,6 +305,25 @@ Limits of this entry:
   phrase rule. The two rounds disagree on that wording; the rule is left as it is.
 - 10 pairs per round; with 0.80 exactly at the target, one more disagreement would have
   missed it.
+- Reproduced later from the published data, the older rules (labels_v2) score 0.90 on
+  these round-2 pairs against labels_v3's 0.80: see "Found while reproducing" above.
+
+**Exact change** (code in commit [`e42614e`](https://github.com/chadjosewski/aia-mp2-contracts/commit/e42614e), results in [`31b763d`](https://github.com/chadjosewski/aia-mp2-contracts/commit/31b763d)):
+
+- No setting, rule, prompt or model changed.
+- `src/mp2/review.py`: new `--round N` option.
+  - Round 2 draws its sample on seed 20261210 (round 1: 20261209).
+  - Pairs sampled in earlier rounds are excluded.
+  - Files are written to `spot_check_sample_r2.json` and `spot_check_human_r2.jsonl`.
+- `tools/judge_eval.py`: new `--round` option, so a judge is scored on any round.
+- Commands:
+  - `uv run python tools/judge_eval.py runs/run-002 --round 2 --n 0 --tag _r2_qwen36_v2`
+    (and `--tag _r2_qwen36_v1 --prompt prompts/judge_v1.md`), run before labeling.
+  - Then `uv run mp2 review run-002 --round 2` (the human labels) and
+    `uv run mp2 review-summary run-002 --round 2`.
+  - The judge commands were run again afterwards to score the saved verdicts.
+- Evidence: `results/run-002/spot_check_sample_r2.json`, `spot_check_human_r2.jsonl`,
+  `judge_eval_r2_qwen36_v1_summary.json`, `judge_eval_r2_qwen36_v2_summary.json`.
 
 ### Iteration 6: Final review against the course checklist
 
@@ -170,3 +340,21 @@ Limits of this entry:
 
 The spot-check samples and judge evaluations were drawn from the 365 labels; their pairs and
 labels are unchanged by this entry.
+
+**Exact change** (commit [`1046495`](https://github.com/chadjosewski/aia-mp2-contracts/commit/1046495)):
+
+- `src/mp2/label_stage.py`: `label_run(..., include_corrected=True)`.
+  - Agreements repaired by the correction loop (latest `corrections_*.jsonl`) are labeled
+    too.
+  - Each label record carries `agreement_corrected`.
+  - `failure_stats` reports `pairs_with_corrected_agreement`.
+- `src/mp2/charts.py`: new `rule_lines()`, which prints each flag's threshold under its name.
+  The fit legend names each level's planned overlap band, the correlation matrix outlines
+  |r| >= 0.5, and the validation heatmap names the 90 % target with "met" or "missed".
+- `src/mp2/cli.py`: `mp2 charts` reads the rules file the run was labeled with.
+- README: the mapping row for hallucinated skills, a new limit 7 and a "Stack" paragraph.
+- Commands: `uv run mp2 label run-002` (after `mp2 correct`); `uv run mp2 charts run-002`;
+  `uv run mp2 summary run-002`; `uv run python tools/export_results.py runs/run-002`.
+- Evidence: `results/run-002/failure_labels_20261210T203828Z.jsonl`,
+  `failure_stats_20261210T203828Z.json`, `pipeline_summary_20261210T204023Z.json`,
+  `relabel/labels_v3_with_corrected_stats.json`.

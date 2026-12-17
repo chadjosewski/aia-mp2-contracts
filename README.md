@@ -99,8 +99,12 @@ memory, took 39.6 s per verdict and 36.3 s through the API; its results are kept
 
 ## What changed between runs
 
-Six iterations are logged in [ITERATION_LOG.md](ITERATION_LOG.md), each with the
-metric before and after:
+Six iterations are logged in [ITERATION_LOG.md](ITERATION_LOG.md). The log opens with a
+table of what was changed in each one and the result it produced. Each entry gives the
+metric before and after, and an exact record of the change: the files and settings with old
+and new values, the commit, the commands run and the result files the figures come from.
+Every labeler figure can be recomputed from `results/` with `tools/relabel_results.py`.
+In short:
 
 1. **Labeler, guarantee phrases** (`labels_v1` -> `labels_v2`): ordinary standard-of-care
    wording ("warrants that the services shall be performed with the degree of skill and
@@ -168,7 +172,10 @@ metric before and after:
    would have missed it. The rounds also disagree on one wording: "best efforts ... to the
    Client's sole satisfaction" was judged an uninsurable commitment in round 1 (and became a
    `labels_v3` rule), but not in round 2, where it is qualified by best efforts. Both round-2
-   disagreements are implausible-commitment flags the reviewer found too strict.
+   disagreements are implausible-commitment flags the reviewer found too strict. Scored on
+   round 2, the older `labels_v2` agrees on 9 of 10 pairs against `labels_v3`'s 8 of 10:
+   iteration 3's vague-language fix holds on unseen pairs, its "sole satisfaction" rule
+   does not. The rule is left unchanged, because changing it would tune on round 2.
 4. **The generator follows instructions only partly.** With `agreement_v2`, licences are
    current at the start but 289 of 431 expire before completion, against the prompt. The
    model also repeatedly wrote a clause field as the literal key `"references: []"`.
@@ -256,7 +263,8 @@ uv run pytest
 descriptions, `agreements_{stamp}.jsonl` for resumes, `pairs_{stamp}.jsonl`), and refuses to
 write anything that contains a local machine name, account or path. Other tools:
 `compare_runs.py`, `audit_corrections.py`, `spot_agreement.py`, `api_timing.py`,
-`pilot_check.py`, `reuse_terms_sheets.py`.
+`pilot_check.py`, `reuse_terms_sheets.py`, and `relabel_results.py`, which re-labels a
+published `results/` folder with any rule version to reproduce the iteration log.
 
 ## Sources
 

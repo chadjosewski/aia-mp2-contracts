@@ -21,13 +21,17 @@ mode = "json"
 max_attempts = 3              # the course's retry limit per invalid record
 
 # The optional LLM judge. It runs at temperature 0 and is off unless a request asks for it.
+# The reported judge (iteration 4) is Qwen3.6-35B-A3B (unsloth UD-Q4_K_M GGUF) with thinking
+# off and prompts/judge_v2.md; the first judge was Qwen3.5-122B-A10B (Q4_K_M).
 [judge]
 base_url = "http://127.0.0.1:8080/v1"
-model = "local-judge"
+model = "qwen3.6-35b-a3b"
+extra_body = { chat_template_kwargs = { enable_thinking = false } }
 api_key_env = "MP2_API_KEY"
 temperature = 0.0
 max_tokens = 1500
 mode = "json"
+max_attempts = 2
 
 [run]
 terms_sheets = 50
