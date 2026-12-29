@@ -1,0 +1,15 @@
+# Only what the Dockerfile copies is needed; keep local runs, settings and caches out.
+.git
+.venv
+.pytest_cache
+.ruff_cache
+.remember
+**/__pycache__
+runs
+config.toml
+config.toml.*
+config_*.toml
+tools/local_identifiers.txt
+results/run-001
+results/run-002/*.jsonl
+results/run-002/relabel

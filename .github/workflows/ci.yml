@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [submission]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+      - name: Install (locked)
+        run: uv sync --frozen --all-extras
+      - name: Lint
+        run: uv run ruff check .
+      - name: Test
+        # Offline: no model server is needed, and no test calls one.
+        run: uv run pytest
+
+  container:
+    name: Build and smoke-test the container
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        run: docker build -t mp2-review:ci .
+      - name: Start
+        run: docker run -d --name mp2 -p 8092:8092 mp2-review:ci
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8092/health && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8092/health | grep -q '"status":"ok"'
+          curl -fsS http://127.0.0.1:8092/analysis/failure-rates | grep -q '"run_id":"run-002"'
+          test "$(docker inspect --format '{{.Config.User}}' mp2)" = "app"
+      - name: Logs
+        if: always()
+        run: docker logs mp2

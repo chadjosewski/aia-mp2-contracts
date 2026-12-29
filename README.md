@@ -288,6 +288,14 @@ write anything that contains a local machine name, account or path. Other tools:
 `pilot_check.py`, `reuse_terms_sheets.py`, and `relabel_results.py`, which re-labels a
 published `results/` folder with any rule version to reproduce the iteration log.
 
+## Running the API as a service
+
+The review API has a container image (`Dockerfile`), settings read from environment
+variables and checked at start-up, one JSON log line per request with a request id and no
+contract text, and CI that lints, tests, builds the image and smoke-tests it on every pull
+request. [docs/deploy.md](docs/deploy.md) has the settings, the `docker run` commands and
+what the service does not protect (no authentication or TLS of its own).
+
 ## Sources
 
 - Clause types are written in this project's own words and cross-checked against the

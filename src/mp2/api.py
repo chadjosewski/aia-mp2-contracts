@@ -6,14 +6,17 @@
 
 Run: MP2_RUN_DIR=runs/<run-id> uv run uvicorn mp2.api:app --port 8092
 The judge is used only when a request sets "use_judge": true and MP2_CONFIG names a
-config file with a [judge] section.
+config file with a [judge] section. Settings, logging and deployment: docs/deploy.md.
 """
 
 from __future__ import annotations
 
-import os
+import re
 import time
-from pathlib import Path
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from importlib.metadata import PackageNotFoundError, version
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -21,13 +24,22 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from mp2 import logs
 from mp2.label_stage import latest
 from mp2.labels import label_pair, load_thresholds
 from mp2.runs import read_json
 from mp2.schemas import Agreement, TermsSheet
+from mp2.settings import ServiceSettings, SettingsError, load_settings
 from mp2.validation import validate_record
 
-THRESHOLDS = load_thresholds(Path(os.environ.get("MP2_THRESHOLDS", "config/labels_v3.toml")))
+try:
+    VERSION = version("mp2-contracts")
+except PackageNotFoundError:  # running from a source tree that was not installed
+    VERSION = "0.1.0"
+
+THRESHOLDS = load_thresholds(load_settings().thresholds)
+REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
+log = logs.configure()
 
 RECOMMENDATIONS = {
     "low_overlap": "Add the clauses the terms sheet asks for; the draft covers too few of them.",
@@ -77,23 +89,67 @@ def _with_metadata(raw: dict[str, Any], kind: str) -> dict[str, Any]:
     return record
 
 
-def _judge() -> Any:
-    config_path = os.environ.get("MP2_CONFIG")
-    if not config_path:
+def _judge(settings: ServiceSettings) -> Any:
+    if settings.config is None:
         return None
     from mp2.config import load_config
     from mp2.judge import Judge
 
-    config = load_config(Path(config_path))
+    config = load_config(settings.config)
     if not config.judge:
         return None
-    prompt = os.environ.get("MP2_JUDGE_PROMPT")  # default prompts/judge_v2.md
-    return Judge(config.judge, prompt=Path(prompt)) if prompt else Judge(config.judge)
+    if settings.judge_prompt:  # default prompts/judge_v2.md
+        return Judge(config.judge, prompt=settings.judge_prompt)
+    return Judge(config.judge)
 
 
-app = FastAPI(title="MP2 contract review", version="0.1.0")
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # A bad setting stops the service here, before it accepts a request.
+    settings = load_settings()
+    logs.configure(settings.log_level, settings.log_format)
+    log.info(f"service started: version {VERSION}, thresholds {settings.thresholds}, "
+             f"statistics run {settings.run_dir or 'none'}, "
+             f"judge configured: {settings.judge_configured}")
+    yield
+
+
+app = FastAPI(title="MP2 contract review", version=VERSION, lifespan=_lifespan)
 app.state.judge = None
 app.state.judge_loaded = False
+
+
+@app.middleware("http")
+async def _request_log(request: Request, call_next: Any) -> Any:
+    """Give every request an id, log one line for it, and turn a crash into a JSON 500."""
+    supplied = request.headers.get("x-request-id", "")
+    request_id = supplied if REQUEST_ID.fullmatch(supplied) else uuid.uuid4().hex
+    request.state.request_id = request_id
+    t0 = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception as exc:  # the line below is the only place a crash is reported
+        log.exception("request failed", extra={
+            "request_id": request_id, "method": request.method, "path": request.url.path,
+            "status": 500, "error": type(exc).__name__,
+            "duration_ms": round((time.perf_counter() - t0) * 1000, 2)})
+        response = JSONResponse(status_code=500, content={
+            "error": "internal_error", "request_id": request_id})
+    else:
+        log.info("request", extra={
+            "request_id": request_id, "method": request.method, "path": request.url.path,
+            "status": response.status_code,
+            "duration_ms": round((time.perf_counter() - t0) * 1000, 2)})
+    response.headers["X-Request-ID"] = request_id
+    return response
+
+
+@app.exception_handler(SettingsError)
+async def _settings_error(request: Request, exc: SettingsError) -> JSONResponse:
+    # A setting changed after start-up and no longer points at a real file or folder.
+    return JSONResponse(status_code=500, content={
+        "error": "configuration_error", "detail": str(exc),
+        "request_id": getattr(request.state, "request_id", None)})
 
 
 @app.exception_handler(RequestValidationError)
@@ -108,16 +164,17 @@ async def _request_error(_: Request, exc: RequestValidationError) -> JSONRespons
 
 @app.get("/health")
 def health() -> dict[str, Any]:
-    run_dir = os.environ.get("MP2_RUN_DIR")
-    return {"status": "ok", "stats_run": Path(run_dir).name if run_dir else None,
-            "judge_configured": bool(os.environ.get("MP2_CONFIG"))}
+    settings = load_settings()
+    return {"status": "ok", "version": VERSION,
+            "stats_run": settings.run_dir.name if settings.run_dir else None,
+            "judge_configured": settings.judge_configured}
 
 
 @app.get("/analysis/failure-rates")
 def failure_rates() -> JSONResponse:
-    run_dir = os.environ.get("MP2_RUN_DIR")
+    run_dir = load_settings().run_dir
     try:
-        stats = read_json(latest(Path(run_dir), "failure_stats")) if run_dir else None
+        stats = read_json(latest(run_dir, "failure_stats")) if run_dir else None
     except FileNotFoundError:
         stats = None
     if stats is None:
@@ -152,7 +209,7 @@ def review_contract(request: ReviewRequest) -> Any:
     judge_out, judge_error = None, None
     if request.use_judge:
         if not app.state.judge_loaded:
-            app.state.judge = _judge()
+            app.state.judge = _judge(load_settings())
             app.state.judge_loaded = True
         if app.state.judge is None:
             judge_error = "judge not configured (set MP2_CONFIG to a config with [judge])"
