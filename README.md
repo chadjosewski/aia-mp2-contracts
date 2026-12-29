@@ -15,6 +15,18 @@ The data is entirely synthetic. No contract text from a client, an employer or a
 confidential source is used, and no commercial standard form is copied. This is a
 demonstration, not legal advice and not a contract-review product.
 
+## At a glance
+
+| | |
+| --- | --- |
+| **Problem** | Check whether an AI reviewer can test a draft engineering agreement against what the client asked for, without using any real contract |
+| **Status** | Complete. A demonstration on synthetic data, run locally: not legal advice and not a product |
+| **Data** | 50 synthetic terms sheets and 377 agreements answering them, planned at five fit levels and five drafting styles |
+| **Models** | All local, behind an OpenAI-compatible server: Gemma 4 26B A4B generates and corrects; Qwen3.6-35B-A3B is the optional judge |
+| **Serving** | FastAPI `POST /review-contract`: median 3 ms rules-only, median 4.0 s with the judge; 7 of 7 edge cases handled |
+| **Evaluation** | Schema validation (97.2%), a correction loop with an audit of every repair (12 of 12 genuine), and a blind human spot check on new pairs with every rule frozen (0.80 agreement, target 0.80) |
+| **More** | Project page with charts: <https://aia-portfolio.cjosewski.workers.dev/projects/contracts> · write-up: <https://aia-portfolio.cjosewski.workers.dev/posts/synthetic-data-llm-judges> |
+
 ## Results (`run-002`)
 
 Generator: Gemma 4 26B A4B (Q4_0, local, thinking off), prompts `terms_sheet_v1`,
