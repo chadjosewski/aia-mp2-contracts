@@ -292,8 +292,9 @@ published `results/` folder with any rule version to reproduce the iteration log
 
 The review API has a container image (`Dockerfile`), settings read from environment
 variables and checked at start-up, one JSON log line per request with a request id and no
-contract text, and CI that lints, tests, builds the image and smoke-tests it on every pull
-request. [docs/deploy.md](docs/deploy.md) has the settings, the `docker run` commands and
+contract text, optional Langfuse tracing (one trace per review, with the judge's model
+call, tokens and latency, and no contract text unless asked), and CI that lints, tests,
+builds the image and smoke-tests it on every pull request. [docs/deploy.md](docs/deploy.md) has the settings, the `docker run` commands and
 what the service does not protect (no authentication or TLS of its own).
 
 ## Sources

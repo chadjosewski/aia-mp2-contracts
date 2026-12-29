@@ -24,7 +24,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from mp2 import logs
+from mp2 import logs, tracing
 from mp2.label_stage import latest
 from mp2.labels import label_pair, load_thresholds
 from mp2.runs import read_json
@@ -108,10 +108,15 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
     # A bad setting stops the service here, before it accepts a request.
     settings = load_settings()
     logs.configure(settings.log_level, settings.log_format)
+    tracing.configure(release=VERSION)
     log.info(f"service started: version {VERSION}, thresholds {settings.thresholds}, "
              f"statistics run {settings.run_dir or 'none'}, "
-             f"judge configured: {settings.judge_configured}")
-    yield
+             f"judge configured: {settings.judge_configured}, "
+             f"tracing: {tracing.client() is not None}")
+    try:
+        yield
+    finally:
+        tracing.shutdown()  # sends any traces still buffered
 
 
 app = FastAPI(title="MP2 contract review", version=VERSION, lifespan=_lifespan)
@@ -139,8 +144,12 @@ async def _request_log(request: Request, call_next: Any) -> Any:
         log.info("request", extra={
             "request_id": request_id, "method": request.method, "path": request.url.path,
             "status": response.status_code,
-            "duration_ms": round((time.perf_counter() - t0) * 1000, 2)})
+            "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
+            **({"trace_id": request.state.trace_id}
+               if getattr(request.state, "trace_id", None) else {})})
     response.headers["X-Request-ID"] = request_id
+    if getattr(request.state, "trace_id", None):
+        response.headers["X-Trace-ID"] = request.state.trace_id
     return response
 
 
@@ -185,8 +194,42 @@ def failure_rates() -> JSONResponse:
     return JSONResponse(content={k: stats.get(k) for k in keys})
 
 
+_VERDICT_FLAGS = ("has_implausible_commitments", "has_vague_language", "overall_quality_score")
+
+
+def _usage(result: Any) -> dict[str, int]:
+    """Token counts over every attempt the judge made, when the server reported them."""
+    usage: dict[str, int] = {}
+    for key, field in (("input", "prompt_tokens"), ("output", "completion_tokens")):
+        counts = [getattr(a, field) for a in result.attempts if getattr(a, field) is not None]
+        if counts:
+            usage[key] = sum(counts)
+    return usage
+
+
 @app.post("/review-contract", response_model=ReviewResponse)
-def review_contract(request: ReviewRequest) -> Any:
+def review_contract(request: ReviewRequest, http: Request) -> Any:
+    content = tracing.content_by_env()
+    request_id = getattr(http.state, "request_id", "none")
+    with tracing.trace("review-contract", request_id=request_id, tags=["mp2", "review"],
+                       metadata={"use_judge": request.use_judge}) as (top, trace_id):
+        if trace_id:
+            http.state.trace_id = trace_id
+        if content:
+            top.update(input=request.model_dump())
+        response = _review(request, content)
+        if isinstance(response, JSONResponse):
+            top.update(level="WARNING", status_message="schema validation failed",
+                       output={"status": response.status_code})
+        else:
+            top.update(output={"flags": response.flags,
+                               "failure_count": response.failure_count,
+                               "judge_error": response.judge_error,
+                               "timing_ms": response.timing_ms})
+        return response
+
+
+def _review(request: ReviewRequest, content: bool) -> Any:
     t0 = time.perf_counter()
     outcomes = {kind: validate_record(_with_metadata(raw, kind), kind) for kind, raw in
                 (("terms_sheet", request.terms_sheet), ("agreement", request.agreement))}
@@ -203,7 +246,11 @@ def review_contract(request: ReviewRequest) -> Any:
     pair = {"pair_id": "api", "terms_sheet_trace_id": sheet.metadata.trace_id,
             "agreement_trace_id": agreement.metadata.trace_id, "fit_level": None,
             "drafting_style": None, "is_niche_project": sheet.metadata.is_niche_project}
-    labels = label_pair(sheet, agreement, pair, THRESHOLDS)
+    with tracing.span("rules", metadata={"thresholds": str(load_settings().thresholds)}) as rules:
+        labels = label_pair(sheet, agreement, pair, THRESHOLDS)
+        rules.update(output={"flags": labels.flags, "clause_overlap": labels.clause_overlap,
+                             "insurance_ratio": labels.insurance_ratio,
+                             "risk_gap": labels.risk_gap})
     t1 = time.perf_counter()
 
     judge_out, judge_error = None, None
@@ -214,11 +261,26 @@ def review_contract(request: ReviewRequest) -> Any:
         if app.state.judge is None:
             judge_error = "judge not configured (set MP2_CONFIG to a config with [judge])"
         else:
-            result = app.state.judge.review(sheet, agreement)
-            if result.parsed is not None:
-                judge_out = result.parsed.model_dump()
-            else:
-                judge_error = result.error or "the judge returned no valid verdict"
+            judge = app.state.judge
+            llm = judge.llm.settings
+            with tracing.generation(
+                    "judge", model=llm.model,
+                    model_parameters={"temperature": llm.temperature,
+                                      "max_tokens": llm.max_tokens, "mode": llm.mode},
+                    metadata={"prompt": judge.prompt_name}) as gen:
+                result = judge.review(sheet, agreement)
+                if result.parsed is not None:
+                    judge_out = result.parsed.model_dump()
+                else:
+                    judge_error = result.error or "the judge returned no valid verdict"
+                verdict = (judge_out if content or judge_out is None else
+                           {k: judge_out[k] for k in _VERDICT_FLAGS})
+                gen.update(output=verdict if judge_out else {"error": judge_error},
+                           usage_details=_usage(result) or None,
+                           metadata={"attempts": len(result.attempts),
+                                     "reported_model": result.reported_model},
+                           **({"level": "ERROR", "status_message": judge_error}
+                              if judge_error else {}))
     t2 = time.perf_counter()
 
     return ReviewResponse(

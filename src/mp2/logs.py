@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 
 LOGGER_NAME = "mp2.api"
 # Fields a caller may attach with `extra=`; anything else is ignored by the JSON formatter.
-FIELDS = ("request_id", "method", "path", "status", "duration_ms", "error")
+FIELDS = ("request_id", "trace_id", "method", "path", "status", "duration_ms", "error")
 
 
 class JsonFormatter(logging.Formatter):
